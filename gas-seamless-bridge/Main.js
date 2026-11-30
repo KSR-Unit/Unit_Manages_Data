@@ -14,6 +14,15 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
+function dummyDriveAuth() {
+  DriveApp.getRootFolder();
+}
+
+function testNewDriveFolder() {
+  var folder = DriveApp.getFolderById(DEFAULT_DRIVE_FOLDER_ID);
+  Logger.log('DriveApp OK - Folder: ' + folder.getName());
+}
+
 function doPost(e) {
   try {
     var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
