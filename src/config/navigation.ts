@@ -1,0 +1,117 @@
+import {
+  LayoutDashboard,
+  Scale,
+  HandCoins,
+  Users,
+  CalendarRange,
+  Megaphone,
+  GraduationCap,
+  Wallet,
+  BookOpenCheck,
+  Award,
+  ClipboardCheck,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  adminOrSubadminOnly?: boolean;
+  description?: string;
+}
+
+export interface NavSection {
+  heading: string;
+  items: NavItem[];
+}
+
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    heading: 'ภาพรวมและติดตามงาน',
+    items: [
+      {
+        label: 'หน้าหลักภาพรวม',
+        href: '/dashboard',
+        icon: LayoutDashboard,
+        description: 'สรุปผลงานประจำเดือนและสถานะศูนย์',
+      },
+      {
+        label: 'ติดตามการส่งรายงาน',
+        href: '/dashboard/tracking',
+        icon: ClipboardCheck,
+        adminOrSubadminOnly: true,
+        description: 'ตรวจสอบศูนย์ที่ส่งแล้ว แจ้งไม่มีผลงาน และค้างส่ง',
+      },
+    ],
+  },
+  {
+    heading: 'รายงานผลการไกล่เกลี่ย',
+    items: [
+      {
+        label: 'คดีตาม พ.ร.บ. 2562',
+        href: '/dashboard/ems-reports',
+        icon: Scale,
+        description: 'บันทึกคำร้อง ข้อพิพาทแพ่ง/อาญา และทุนทรัพย์',
+      },
+      {
+        label: 'ข้อพิพาทกฎหมายอื่น',
+        href: '/dashboard/other-laws',
+        icon: BookOpenCheck,
+        description: 'การให้คำแนะนำและประสานส่งต่อหน่วยงาน',
+      },
+    ],
+  },
+  {
+    heading: 'งานบริหารศูนย์และกิจกรรม',
+    items: [
+      {
+        label: 'การประชุมคณะทำงาน',
+        href: '/dashboard/meetings',
+        icon: Users,
+        description: 'รายงานด่วน 1 นาที หรือสร้าง QR Code และวาระประชุม',
+      },
+      {
+        label: 'กิจกรรมลงพื้นที่',
+        href: '/dashboard/activities',
+        icon: Megaphone,
+        description: 'รายงานกิจกรรมเผยแพร่ความรู้และประชาสัมพันธ์',
+      },
+      {
+        label: 'การอบรมพัฒนาศักยภาพ',
+        href: '/dashboard/trainings',
+        icon: GraduationCap,
+        description: 'ประวัติการอบรมพร้อมระบบสแกนใบเกียรติบัตร',
+      },
+      {
+        label: 'แผนดำเนินงานรายปี',
+        href: '/dashboard/plans',
+        icon: CalendarRange,
+        description: 'แผนปฏิบัติการและตารางเวลาดำเนินงาน',
+      },
+    ],
+  },
+  {
+    heading: 'งบประมาณและมาตรฐานศูนย์',
+    items: [
+      {
+        label: 'ขอเงินกองทุนยุติธรรม',
+        href: '/dashboard/justice-fund',
+        icon: HandCoins,
+        description: 'ยื่นคำขอ กทย.4 และสร้างไฟล์เอกสารราชการ 7 ฉบับ',
+      },
+      {
+        label: 'งบประมาณโครงการอื่น',
+        href: '/dashboard/budgets',
+        icon: Wallet,
+        description: 'คุมวงเงินอนุมัติ เบิกจ่ายจริง และคืนเงินเหลือจ่าย',
+      },
+      {
+        label: 'ประกวดองค์กรต้นแบบ',
+        href: '/dashboard/assessment',
+        icon: Award,
+        description: 'ตรวจสอบสิทธิ์เกรด A และประเมินตนเอง 16 ข้อ',
+      },
+    ],
+  },
+];

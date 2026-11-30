@@ -1,0 +1,174 @@
+'use client';
+
+import React from 'react';
+import { Award, Lock, CalendarX, ExternalLink, FileSignature } from 'lucide-react';
+import type { AwardCriterionItem } from '@/config/awardCriteria';
+import { HybridFileField } from '@/components/ui/HybridFileField';
+import { formatThaiDate } from '@/utils/formatters';
+
+export interface CriterionAnswer {
+  score: number | null;
+  desc: string;
+  file_url: string;
+}
+
+export function AssessmentCriterionCard({
+  item,
+  ans,
+  readOnly,
+  userId,
+  onUpdate,
+}: {
+  item: AwardCriterionItem;
+  ans: CriterionAnswer;
+  readOnly: boolean;
+  userId: string;
+  onUpdate: (patch: Partial<CriterionAnswer>) => void;
+}) {
+  const scoreOptions = Array.from({ length: item.maxScore + 1 }, (_, i) => i);
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-2.5">
+        <h2 className="text-sm font-bold leading-relaxed text-slate-900">{item.title}</h2>
+        <span className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
+          เต็ม {item.maxScore}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+        <div className="space-y-1 md:col-span-4">
+          <label htmlFor={`sc-${item.id}`} className="block text-xs font-bold text-slate-700">
+            คะแนนประเมินตนเอง <span className="text-red-600">*</span>
+          </label>
+          <select
+            id={`sc-${item.id}`}
+            disabled={readOnly}
+            value={ans.score === null || ans.score === undefined ? '' : String(ans.score)}
+            onChange={(e) => onUpdate({ score: e.target.value === '' ? null : Number(e.target.value) })}
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold text-blue-700 disabled:bg-slate-100"
+          >
+            <option value="">-- เลือกคะแนน --</option>
+            {scoreOptions.map((n) => (
+              <option key={n} value={String(n)}>{n} คะแนน</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1 md:col-span-8">
+          <label htmlFor={`ds-${item.id}`} className="block text-xs font-bold text-slate-700">
+            สรุปผลการดำเนินงานของศูนย์
+          </label>
+          <textarea
+            id={`ds-${item.id}`}
+            rows={2}
+            disabled={readOnly}
+            value={ans.desc || ''}
+            onChange={(e) => onUpdate({ desc: e.target.value })}
+            placeholder="อธิบายวิธีปฏิบัติหรือผลลัพธ์โดยย่อ..."
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-base text-slate-900 disabled:bg-slate-100"
+          />
+        </div>
+      </div>
+
+      <HybridFileField
+        label={`หลักฐานประกอบข้อ ${item.id.replace('_', '.')}`}
+        value={ans.file_url || ''}
+        onChange={(url) => onUpdate({ file_url: url })}
+        folderPrefix={`award_${item.id}`}
+        userId={userId}
+        disabled={readOnly}
+      />
+    </div>
+  );
+}
+
+export function AssessmentEligibilityView({
+  isOpen,
+  isEligible,
+  checkedYear,
+  settings,
+  gradeRecord,
+  myAssessment,
+  onStartWizard,
+}: {
+  isOpen: boolean;
+  isEligible: boolean;
+  checkedYear: string;
+  settings: { target_year: string; start_date: string; end_date: string; welcome_message: string; regulation_link: string };
+  gradeRecord: { grade: string; score: number } | null;
+  myAssessment: { status: string; total_score: number } | null;
+  onStartWizard: () => void;
+}) {
+  if (!isOpen && myAssessment?.status !== 'Submitted') {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+          <CalendarX className="h-8 w-8" aria-hidden="true" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-900">อยู่นอกช่วงเวลาเปิดรับสมัคร</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          รอบการประเมินประจำปี {settings.target_year} เปิดรับตั้งแต่วันที่{' '}
+          <strong>{formatThaiDate(settings.start_date, true)}</strong> ถึง{' '}
+          <strong>{formatThaiDate(settings.end_date, true)}</strong>
+        </p>
+      </div>
+    );
+  }
+
+  if (!isEligible && myAssessment?.status !== 'Submitted') {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+          <Lock className="h-8 w-8" aria-hidden="true" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-900">ศูนย์ของท่านยังไม่ผ่านเกณฑ์เข้าร่วมในปีนี้</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          ผลการประเมินมาตรฐานในปี {checkedYear}:{' '}
+          <strong>{gradeRecord ? `${gradeRecord.grade} (${gradeRecord.score} คะแนน)` : 'ไม่พบประวัติระดับ A'}</strong>
+        </p>
+        <p className="mt-1 text-xs text-slate-500">เกณฑ์ขั้นต่ำคือต้องได้ระดับดีเด่น A หรือคะแนนตั้งแต่ 81 คะแนนขึ้นไป</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-yellow-50 p-6 shadow-md sm:p-8">
+      <div className="flex flex-col items-center text-center">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md">
+          <Award className="h-9 w-9" aria-hidden="true" />
+        </div>
+        <h2 className="text-2xl font-bold text-amber-950">ขอแสดงความยินดี! ศูนย์ของท่านผ่านเกณฑ์เข้าร่วมประกวด</h2>
+        <p className="mt-1 text-sm text-amber-900">
+          ผลการประเมินปี {checkedYear}: <strong>{gradeRecord?.grade || 'ระดับดีเด่น A'}</strong>{' '}
+          {gradeRecord?.score ? `(${gradeRecord.score} คะแนน)` : ''}
+        </p>
+      </div>
+
+      {settings.welcome_message && (
+        <div className="mt-5 whitespace-pre-line rounded-2xl border border-amber-200/70 bg-white/90 p-4 text-sm text-slate-700">
+          {settings.welcome_message}
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        {settings.regulation_link && (
+          <a href={settings.regulation_link} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-bold text-blue-700 hover:bg-blue-100 sm:w-auto">
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span>อ่านหลักเกณฑ์และดาวน์โหลดเอกสาร</span>
+          </a>
+        )}
+        <button type="button" onClick={onStartWizard} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-base font-bold text-white shadow-md hover:bg-blue-700 sm:w-auto">
+          <FileSignature className="h-5 w-5" aria-hidden="true" />
+          <span>
+            {myAssessment?.status === 'Submitted'
+              ? `ดูแบบประเมินที่ส่งแล้ว (${myAssessment.total_score}/100)`
+              : myAssessment?.status === 'Draft'
+                ? `ทำแบบประเมินต่อ (${myAssessment.total_score}/100)`
+                : 'เริ่มทำแบบประเมินตนเอง 16 ข้อ'}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,193 @@
+'use client';
+
+import React, { useState } from 'react';
+import { ChevronLeft, ChevronRight, Save, Send, Loader2, Lock } from 'lucide-react';
+import { AWARD_CRITERIA_SECTIONS, ALL_CRITERIA_IDS } from '@/config/awardCriteria';
+import { ModalDialog } from '@/components/ui/ModalDialog';
+import { useFeedback } from '@/components/ui/ToastProvider';
+import { AssessmentCriterionCard, type CriterionAnswer } from './AssessmentSubViews';
+
+export type { CriterionAnswer };
+
+interface AssessmentWizardModalProps {
+  open: boolean;
+  onClose: () => void;
+  targetYear: string;
+  userId: string;
+  readOnly: boolean;
+  initialCriteria: Record<string, CriterionAnswer>;
+  onSaveAssessment: (
+    criteria: Record<string, CriterionAnswer>,
+    totalScore: number,
+    submitFinal: boolean
+  ) => Promise<void>;
+}
+
+export function AssessmentWizardModal({
+  open,
+  onClose,
+  targetYear,
+  userId,
+  readOnly,
+  initialCriteria,
+  onSaveAssessment,
+}: AssessmentWizardModalProps) {
+  const [stepIdx, setStepIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, CriterionAnswer>>(initialCriteria);
+  const [saving, setSaving] = useState(false);
+  const { toast, confirm } = useFeedback();
+
+  React.useEffect(() => {
+    if (open) {
+      setStepIdx(0);
+      setAnswers(initialCriteria || {});
+    }
+  }, [open, initialCriteria]);
+
+  const currentSection = AWARD_CRITERIA_SECTIONS[stepIdx];
+
+  const totalScore = ALL_CRITERIA_IDS.reduce((sum, id) => {
+    const val = answers[id]?.score;
+    return sum + (typeof val === 'number' && !Number.isNaN(val) ? val : 0);
+  }, 0);
+
+  const completedCount = ALL_CRITERIA_IDS.filter((id) => {
+    const val = answers[id]?.score;
+    return val !== null && val !== undefined && String(val) !== '';
+  }).length;
+
+  const updateItem = (id: string, patch: Partial<CriterionAnswer>) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [id]: {
+        score: prev[id]?.score ?? null,
+        desc: prev[id]?.desc ?? '',
+        file_url: prev[id]?.file_url ?? '',
+        ...patch,
+      },
+    }));
+  };
+
+  const handleSaveDraft = async () => {
+    setSaving(true);
+    try {
+      await onSaveAssessment(answers, totalScore, false);
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFinalSubmit = async () => {
+    if (completedCount < ALL_CRITERIA_IDS.length) {
+      toast(`กรุณาให้คะแนนครบทั้ง 16 ข้อ (ปัจจุบันกรอกแล้ว ${completedCount}/16 ข้อ)`, 'error');
+      return;
+    }
+    const ok = await confirm({
+      title: 'ยืนยันการส่งแบบประเมินองค์กรต้นแบบ',
+      message: `คะแนนประเมินตนเองรวม ${totalScore}/100 คะแนน เมื่อกดส่งแล้วจะไม่สามารถกลับมาแก้ไขได้อีก`,
+      confirmLabel: 'ยืนยันส่งแบบประเมิน',
+    });
+    if (!ok) return;
+
+    setSaving(true);
+    try {
+      await onSaveAssessment(answers, totalScore, true);
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      title={`แบบประเมินตนเององค์กรต้นแบบ ประจำปี ${targetYear}`}
+      subtitle={currentSection.title}
+      maxWidthClass="max-w-4xl"
+    >
+      <div className="space-y-5">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center">
+          <nav aria-label="ขั้นตอนการประเมิน">
+            <ol className="flex items-center gap-2">
+              {AWARD_CRITERIA_SECTIONS.map((sec, idx) => (
+                <li key={sec.step}>
+                  <button
+                    type="button"
+                    aria-current={idx === stepIdx ? 'step' : undefined}
+                    onClick={() => setStepIdx(idx)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                      idx === stepIdx ? 'bg-blue-600 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    ส่วนที่ {sec.step}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
+              กรอกแล้ว {completedCount} / 16 ข้อ
+            </span>
+            <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-800">
+              รวม {totalScore} / 100 คะแนน
+            </span>
+          </div>
+        </div>
+
+        {readOnly && (
+          <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
+            <Lock className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+            <span>แบบประเมินนี้ถูกส่งเข้าระบบแล้ว (แสดงข้อมูลสำหรับตรวจสอบ)</span>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          {currentSection.items.map((item) => (
+            <AssessmentCriterionCard
+              key={item.id}
+              item={item}
+              ans={answers[item.id] || { score: null, desc: '', file_url: '' }}
+              readOnly={readOnly}
+              userId={userId}
+              onUpdate={(patch) => updateItem(item.id, patch)}
+            />
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
+          <div className="flex gap-2">
+            <button type="button" disabled={stepIdx === 0} onClick={() => setStepIdx((i) => Math.max(0, i - 1))} className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-40">
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <span>ส่วนก่อนหน้า</span>
+            </button>
+            {stepIdx < AWARD_CRITERIA_SECTIONS.length - 1 && (
+              <button type="button" onClick={() => setStepIdx((i) => Math.min(AWARD_CRITERIA_SECTIONS.length - 1, i + 1))} className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">
+                <span>ส่วนถัดไป</span>
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {!readOnly && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={saving} onClick={handleSaveDraft} className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900 hover:bg-amber-100">
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                <span>บันทึกฉบับร่าง</span>
+              </button>
+              {stepIdx === AWARD_CRITERIA_SECTIONS.length - 1 && (
+                <button type="button" disabled={saving} onClick={handleFinalSubmit} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700">
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                  <span>ส่งแบบประเมิน</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </ModalDialog>
+  );
+}

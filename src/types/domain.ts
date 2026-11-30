@@ -1,0 +1,150 @@
+export type UserRole = 'user' | 'subadmin' | 'admin';
+
+export interface UserProfile {
+  id: string;
+  unit_code: string;
+  email: string;
+  role: UserRole;
+  status: 'เปิด' | 'ปิด';
+  name: string | null;
+  province: string | null;
+  district: string | null;
+  subdistrict: string | null;
+  phone: string | null;
+  chairman_national_id?: string | null;
+}
+
+export interface DashboardSummary {
+  counts: {
+    meetings: number;
+    plans: number;
+    activities: number;
+    trainings: number;
+    budgets: number;
+    emsReports: number;
+    otherLaws: number;
+  };
+  totalBudget: number;
+  totalDisputeValue: number;
+  mediationResults: {
+    success: number;
+    fail: number;
+    other: number;
+  };
+  recentItems: RecentActivityItem[];
+  targetMonth: number;
+  targetYear: number;
+  isGracePeriod: boolean;
+  myMonthStatus: 'green' | 'yellow' | 'red';
+  zeroReportInfo: {
+    reporter_name: string;
+    reporter_position: string;
+    reporter_phone: string;
+    created_at: string;
+  } | null;
+}
+
+export interface RecentActivityItem {
+  id: string;
+  categoryLabel: string;
+  title: string;
+  dateDisplay: string;
+  timestamp: number;
+  badgeClass: string;
+}
+
+export interface CenterTrackingItem {
+  id: string;
+  unit_code: string;
+  name: string;
+  province: string;
+  district: string;
+  subdistrict: string;
+  phone: string;
+  status: 'green' | 'yellow' | 'red';
+  reportCount: number;
+  zeroInfo?: {
+    reporter_name: string;
+    reporter_position: string;
+    reporter_phone: string;
+    created_at: string;
+  } | null;
+}
+
+export type FieldType =
+  | 'text'
+  | 'tel'
+  | 'number'
+  | 'date'
+  | 'textarea'
+  | 'select'
+  | 'radio'
+  | 'datalist'
+  | 'file';
+
+export interface ModuleFieldSchema {
+  name: string;
+  label: string;
+  type: FieldType;
+  required?: boolean;
+  placeholder?: string;
+  options?: { value: string; label: string }[];
+  adminOnly?: boolean;
+  showWhen?: { field: string; equals: string };
+}
+
+export interface ModuleColumnSchema {
+  key: string;
+  label: string;
+  kind?: 'text' | 'date' | 'currency' | 'file' | 'badge';
+}
+
+export interface ReportModuleConfig {
+  slug: string;
+  title: string;
+  subtitle: string;
+  table: string;
+  dateColumn: string;
+  fields: ModuleFieldSchema[];
+  columns: ModuleColumnSchema[];
+  enableCertOcr?: boolean;
+}
+
+export interface PlanSubActivity {
+  name: string;
+  start_date: string;
+  end_date: string;
+  budget: number;
+  owner: string;
+  status: 'ยังไม่เริ่ม' | 'กำลังดำเนินการ' | 'เสร็จสิ้น' | 'ล่าช้า';
+}
+
+export interface BudgetExpenseItem {
+  id?: string;
+  category: string;
+  description: string;
+  estimated_amount: number;
+  actual_amount: number;
+  receipt_url?: string | null;
+}
+
+export interface FundScheduleRow {
+  time: string;
+  topic: string;
+  lecturer: string;
+}
+
+export interface FundExpenseRow {
+  item: string;
+  qty: number;
+  multiplier: number;
+  price: number;
+  total: number;
+}
+
+export interface FundReferenceRow {
+  name: string;
+  position: string;
+  office: string;
+  contact: string;
+}
