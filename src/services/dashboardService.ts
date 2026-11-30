@@ -23,48 +23,43 @@ export async function fetchDashboardSummary(
   const now = new Date();
   const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const targetMonth = filterMonth ? parseInt(filterMonth, 10) : prevMonthDate.getMonth() + 1;
-  const targetYear = filterYearBE
-    ? parseInt(filterYearBE, 10)
-    : prevMonthDate.getFullYear() + 543;
+  const targetYear = filterYearBE ? parseInt(filterYearBE, 10) : prevMonthDate.getFullYear() + 543;
   const isGracePeriod = !filterMonth && !filterYearBE && now.getDate() < 3;
-
   const range = buildDateRange(filterMonth, filterYearBE);
 
-  const queryTable = async (table: string, selectCols: string, dateCol?: string, yearCol?: string) => {
-    let q = supabase.from(table).select(selectCols, { count: 'exact' }).eq('status', 'Active');
+  const fetchRecent = async (table: string, selectCols: string, dateCol?: string, yearCol?: string) => {
+    let q = supabase.from(table).select(selectCols).eq('status', 'Active');
     if (profile.role === 'user') q = q.eq('user_id', profile.id);
     if (yearCol && filterYearBE) q = q.eq(yearCol, filterYearBE);
     if (dateCol && range) q = q.gte(dateCol, range.start).lte(dateCol, range.end);
-    const { data, count } = await q.order('created_at', { ascending: false }).limit(2000);
-    return { rows: (data as any[]) || [], count: count || 0 };
+    const { data } = await q.order('created_at', { ascending: false }).limit(4);
+    return (data as any[]) || [];
   };
 
-  const [meetings, plans, activities, trainings, budgets, emsReports, otherLaws] =
-    await Promise.all([
-      queryTable('mediation_meetings', 'id, meeting_name, meeting_date, created_at', 'meeting_date'),
-      queryTable('pmo_center_plans', 'id, title, year, created_at', undefined, 'year'),
-      queryTable('mediation_activities', 'id, activity_name, activity_date, created_at', 'activity_date'),
-      queryTable('mediation_trainings', 'id, course_name, training_date, created_at', 'training_date'),
-      queryTable('pmo_center_budgets', 'id, project_name, approval_date, budget_amount, created_at', 'approval_date'),
-      queryTable('dispute_ems_reports', 'id, case_no, end_date_mediation, start_date_mediation, value_in_dispute, case_final, created_at', 'end_date_mediation'),
-      queryTable('dispute_other_laws', 'id, dispute_type, report_date, created_at', 'report_date'),
-    ]);
+  const [rpcRes, meetings, plans, activities, trainings, emsReports, otherLaws] = await Promise.all([
+    supabase.rpc('get_dashboard_summary_rpc', {
+      p_start_date: range?.start ?? null,
+      p_end_date: range?.end ?? null,
+      p_year_be: filterYearBE || null,
+      p_zero_month: targetMonth,
+      p_zero_year: targetYear,
+    }),
+    fetchRecent('mediation_meetings', 'id, meeting_name, meeting_date, created_at', 'meeting_date'),
+    fetchRecent('pmo_center_plans', 'id, title, year, created_at', undefined, 'year'),
+    fetchRecent('mediation_activities', 'id, activity_name, activity_date, created_at', 'activity_date'),
+    fetchRecent('mediation_trainings', 'id, course_name, training_date, created_at', 'training_date'),
+    fetchRecent('dispute_ems_reports', 'id, case_no, end_date_mediation, created_at', 'end_date_mediation'),
+    fetchRecent('dispute_other_laws', 'id, dispute_type, report_date, created_at', 'report_date'),
+  ]);
 
-  const totalBudget = budgets.rows.reduce((s, r) => s + (Number(r.budget_amount) || 0), 0);
-  let totalDisputeValue = 0;
-  const mediationResults = { success: 0, fail: 0, other: 0 };
-
-  for (const r of emsReports.rows) {
-    totalDisputeValue += Number(r.value_in_dispute) || 0;
-    const cf = String(r.case_final || '').trim();
-    if (cf === 'ตกลงกันได้') mediationResults.success++;
-    else if (cf === 'ตกลงกันไม่ได้') mediationResults.fail++;
-    else mediationResults.other++;
-  }
+  const s = (rpcRes.data || {}) as Record<string, any>;
+  const emsCount = Number(s.emsReports) || 0;
+  const success = Number(s.successCount) || 0;
+  const fail = Number(s.failCount) || 0;
 
   const recent: RecentActivityItem[] = [];
   const pushRecent = (rows: any[], label: string, titleKey: string, dateKey: string, badgeClass: string, prefix = '') => {
-    for (const r of rows.slice(0, 4)) {
+    for (const r of rows) {
       const rawDt = r[dateKey] || r.created_at;
       recent.push({
         id: `${label}-${r.id}`,
@@ -77,83 +72,66 @@ export async function fetchDashboardSummary(
     }
   };
 
-  pushRecent(emsReports.rows, 'คดี พ.ร.บ. 2562', 'case_no', 'end_date_mediation', 'bg-blue-50 text-blue-700 border-blue-200', 'คำร้อง ');
-  pushRecent(meetings.rows, 'การประชุม', 'meeting_name', 'meeting_date', 'bg-indigo-50 text-indigo-700 border-indigo-200');
-  pushRecent(activities.rows, 'กิจกรรม', 'activity_name', 'activity_date', 'bg-amber-50 text-amber-800 border-amber-200');
-  pushRecent(trainings.rows, 'การอบรม', 'course_name', 'training_date', 'bg-emerald-50 text-emerald-800 border-emerald-200');
-  pushRecent(otherLaws.rows, 'กฎหมายอื่น', 'dispute_type', 'report_date', 'bg-purple-50 text-purple-700 border-purple-200');
-
+  pushRecent(emsReports, 'คดี พ.ร.บ. 2562', 'case_no', 'end_date_mediation', 'bg-blue-50 text-blue-700 border-blue-200', 'คำร้อง ');
+  pushRecent(activities, 'กิจกรรมชุมชน', 'activity_name', 'activity_date', 'bg-amber-50 text-amber-800 border-amber-200');
+  pushRecent(meetings, 'การประชุม', 'meeting_name', 'meeting_date', 'bg-indigo-50 text-indigo-700 border-indigo-200');
+  pushRecent(trainings, 'อบรมพัฒนา', 'course_name', 'training_date', 'bg-purple-50 text-purple-700 border-purple-200');
+  pushRecent(otherLaws, 'กฎหมายอื่น', 'dispute_type', 'report_date', 'bg-rose-50 text-rose-700 border-rose-200');
+  pushRecent(plans, 'แผนงาน', 'title', 'created_at', 'bg-teal-50 text-teal-700 border-teal-200');
   recent.sort((a, b) => b.timestamp - a.timestamp);
-
-  // ตรวจสอบสถานะการรายงานของเดือนเป้าหมายเฉพาะศูนย์ไกล่เกลี่ย (role === 'user')
-  let myMonthStatus: 'green' | 'yellow' | 'red' = 'green';
-  let zeroReportInfo: DashboardSummary['zeroReportInfo'] = null;
-
-  if (profile.role === 'user') {
-    const targetYrCE = targetYear - 543;
-    const padM = String(targetMonth).padStart(2, '0');
-    const lastDay = new Date(targetYrCE, targetMonth, 0).getDate();
-    const mStart = `${targetYrCE}-${padM}-01`;
-    const mEnd = `${targetYrCE}-${padM}-${String(lastDay).padStart(2, '0')}`;
-
-    const hasMonthlyWork = async (table: string, dateCol: string) => {
-      const { count } = await supabase
-        .from(table)
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', profile.id)
-        .eq('status', 'Active')
-        .gte(dateCol, mStart)
-        .lte(dateCol, mEnd);
-      return (count || 0) > 0;
-    };
-
-    const checks = await Promise.all([
-      hasMonthlyWork('mediation_meetings', 'meeting_date'),
-      hasMonthlyWork('mediation_activities', 'activity_date'),
-      hasMonthlyWork('mediation_trainings', 'training_date'),
-      hasMonthlyWork('dispute_ems_reports', 'end_date_mediation'),
-      hasMonthlyWork('dispute_other_laws', 'report_date'),
-    ]);
-
-    if (checks.some(Boolean)) {
-      myMonthStatus = 'green';
-    } else {
-      const { data: zr } = await supabase
-        .from('mediation_zero_reports')
-        .select('reporter_name, reporter_position, reporter_phone, created_at')
-        .eq('user_id', profile.id)
-        .eq('month', targetMonth)
-        .eq('year', targetYear)
-        .eq('status', 'Active')
-        .maybeSingle();
-
-      if (zr) {
-        myMonthStatus = 'yellow';
-        zeroReportInfo = zr;
-      } else {
-        myMonthStatus = 'red';
-      }
-    }
-  }
 
   return {
     counts: {
-      meetings: meetings.count,
-      plans: plans.count,
-      activities: activities.count,
-      trainings: trainings.count,
-      budgets: budgets.count,
-      emsReports: emsReports.count,
-      otherLaws: otherLaws.count,
+      meetings: Number(s.meetings) || 0,
+      plans: Number(s.plans) || 0,
+      activities: Number(s.activities) || 0,
+      trainings: Number(s.trainings) || 0,
+      budgets: Number(s.budgets) || 0,
+      emsReports: emsCount,
+      otherLaws: Number(s.otherLaws) || 0,
     },
-    totalBudget,
-    totalDisputeValue,
-    mediationResults,
-    recentItems: recent.slice(0, 7),
-    targetMonth,
-    targetYear,
-    isGracePeriod,
-    myMonthStatus,
-    zeroReportInfo,
+    totalBudget: Number(s.totalBudget) || 0,
+    totalDisputeValue: Number(s.totalDisputeValue) || 0,
+    mediationResults: { success, fail, other: Math.max(0, emsCount - success - fail) },
+    recentActivities: recent.slice(0, 8),
+    zeroReportCheck: {
+      targetMonth,
+      targetYear,
+      hasReport: Boolean(s.hasZeroReport),
+      isGracePeriod,
+    },
   };
+}
+
+export async function submitZeroReport(
+  profile: UserProfile,
+  month: number,
+  yearBE: number,
+  reporter: { name: string; position: string; phone: string }
+): Promise<void> {
+  const { data: existing } = await supabase
+    .from('mediation_zero_reports')
+    .select('id')
+    .eq('user_id', profile.id)
+    .eq('month', month)
+    .eq('year', yearBE)
+    .eq('status', 'Active')
+    .maybeSingle();
+
+  if (existing) return;
+
+  const { error } = await supabase.from('mediation_zero_reports').insert([
+    {
+      user_id: profile.id,
+      unit_code: profile.unit_code,
+      month,
+      year: yearBE,
+      reporter_name: reporter.name,
+      reporter_position: reporter.position,
+      reporter_phone: reporter.phone,
+      status: 'Active',
+    },
+  ]);
+
+  if (error) throw new Error(error.message);
 }

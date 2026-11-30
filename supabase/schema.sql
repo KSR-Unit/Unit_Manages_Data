@@ -468,3 +468,160 @@ DROP POLICY IF EXISTS "other_law_options_read" ON public.dispute_other_law_optio
 CREATE POLICY "other_law_options_read" ON public.dispute_other_law_options FOR SELECT USING (true);
 DROP POLICY IF EXISTS "other_law_options_admin" ON public.dispute_other_law_options;
 CREATE POLICY "other_law_options_admin" ON public.dispute_other_law_options FOR ALL USING (public.get_my_role() = 'admin');
+
+
+-- ==============================================================================
+-- ฟังก์ชัน RPC สรุปยอด Dashboard และ Tracking ฝั่ง PostgreSQL (SECURITY INVOKER ตาม RLS)
+-- ==============================================================================
+CREATE OR REPLACE FUNCTION public.get_dashboard_summary_rpc(
+  p_start_date DATE DEFAULT NULL,
+  p_end_date DATE DEFAULT NULL,
+  p_year_be TEXT DEFAULT NULL,
+  p_zero_month INT DEFAULT NULL,
+  p_zero_year INT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'meetings', (
+      SELECT count(*) FROM public.mediation_meetings
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (meeting_date >= p_start_date AND meeting_date <= p_end_date))
+    ),
+    'plans', (
+      SELECT count(*) FROM public.pmo_center_plans
+      WHERE status = 'Active'
+        AND (p_year_be IS NULL OR p_year_be = '' OR year = p_year_be)
+    ),
+    'activities', (
+      SELECT count(*) FROM public.mediation_activities
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (activity_date >= p_start_date AND activity_date <= p_end_date))
+    ),
+    'trainings', (
+      SELECT count(*) FROM public.mediation_trainings
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (training_date >= p_start_date AND training_date <= p_end_date))
+    ),
+    'budgets', (
+      SELECT count(*) FROM public.pmo_center_budgets
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (approval_date >= p_start_date AND approval_date <= p_end_date))
+    ),
+    'totalBudget', (
+      SELECT coalesce(sum(budget_amount), 0) FROM public.pmo_center_budgets
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (approval_date >= p_start_date AND approval_date <= p_end_date))
+    ),
+    'emsReports', (
+      SELECT count(*) FROM public.dispute_ems_reports
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (end_date_mediation >= p_start_date AND end_date_mediation <= p_end_date))
+    ),
+    'totalDisputeValue', (
+      SELECT coalesce(sum(value_in_dispute), 0) FROM public.dispute_ems_reports
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (end_date_mediation >= p_start_date AND end_date_mediation <= p_end_date))
+    ),
+    'successCount', (
+      SELECT count(*) FROM public.dispute_ems_reports
+      WHERE status = 'Active'
+        AND trim(coalesce(case_final, '')) = 'ตกลงกันได้'
+        AND (p_start_date IS NULL OR (end_date_mediation >= p_start_date AND end_date_mediation <= p_end_date))
+    ),
+    'failCount', (
+      SELECT count(*) FROM public.dispute_ems_reports
+      WHERE status = 'Active'
+        AND trim(coalesce(case_final, '')) = 'ตกลงกันไม่ได้'
+        AND (p_start_date IS NULL OR (end_date_mediation >= p_start_date AND end_date_mediation <= p_end_date))
+    ),
+    'otherLaws', (
+      SELECT count(*) FROM public.dispute_other_laws
+      WHERE status = 'Active'
+        AND (p_start_date IS NULL OR (report_date >= p_start_date AND report_date <= p_end_date))
+    ),
+    'hasZeroReport', (
+      SELECT EXISTS (
+        SELECT 1 FROM public.mediation_zero_reports
+        WHERE user_id = auth.uid()
+          AND month = p_zero_month
+          AND year = p_zero_year
+          AND status = 'Active'
+      )
+    )
+  );
+$$;
+GRANT EXECUTE ON FUNCTION public.get_dashboard_summary_rpc(DATE, DATE, TEXT, INT, INT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_center_tracking_rpc(
+  p_month INT,
+  p_year_be INT
+)
+RETURNS TABLE(
+  id UUID,
+  unit_code TEXT,
+  name TEXT,
+  province TEXT,
+  district TEXT,
+  subdistrict TEXT,
+  phone TEXT,
+  report_count BIGINT,
+  zero_reporter_name TEXT,
+  zero_reporter_position TEXT,
+  zero_reporter_phone TEXT,
+  zero_created_at TIMESTAMPTZ
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  WITH bounds AS (
+    SELECT
+      make_date(p_year_be - 543, p_month, 1) AS start_dt,
+      (make_date(p_year_be - 543, p_month, 1) + INTERVAL '1 month - 1 day')::date AS end_dt
+  ),
+  monthly_counts AS (
+    SELECT user_id, count(*) AS cnt FROM (
+      SELECT m.user_id FROM public.mediation_meetings m, bounds b WHERE m.status = 'Active' AND m.meeting_date BETWEEN b.start_dt AND b.end_dt
+      UNION ALL
+      SELECT a.user_id FROM public.mediation_activities a, bounds b WHERE a.status = 'Active' AND a.activity_date BETWEEN b.start_dt AND b.end_dt
+      UNION ALL
+      SELECT t.user_id FROM public.mediation_trainings t, bounds b WHERE t.status = 'Active' AND t.training_date BETWEEN b.start_dt AND b.end_dt
+      UNION ALL
+      SELECT e.user_id FROM public.dispute_ems_reports e, bounds b WHERE e.status = 'Active' AND e.end_date_mediation BETWEEN b.start_dt AND b.end_dt
+      UNION ALL
+      SELECT l.user_id FROM public.dispute_other_laws l, bounds b WHERE l.status = 'Active' AND l.report_date BETWEEN b.start_dt AND b.end_dt
+    ) all_reports
+    GROUP BY user_id
+  )
+  SELECT
+    p.id,
+    p.unit_code,
+    coalesce(p.name, p.unit_code) AS name,
+    coalesce(p.province, '-') AS province,
+    coalesce(p.district, '-') AS district,
+    coalesce(p.subdistrict, '-') AS subdistrict,
+    coalesce(p.phone, '-') AS phone,
+    coalesce(mc.cnt, 0) AS report_count,
+    z.reporter_name AS zero_reporter_name,
+    z.reporter_position AS zero_reporter_position,
+    z.reporter_phone AS zero_reporter_phone,
+    z.created_at AS zero_created_at
+  FROM public.app_user_profiles p
+  LEFT JOIN monthly_counts mc ON mc.user_id = p.id
+  LEFT JOIN LATERAL (
+    SELECT zr.reporter_name, zr.reporter_position, zr.reporter_phone, zr.created_at
+    FROM public.mediation_zero_reports zr
+    WHERE zr.user_id = p.id AND zr.month = p_month AND zr.year = p_year_be AND zr.status = 'Active'
+    ORDER BY zr.created_at DESC
+    LIMIT 1
+  ) z ON true
+  WHERE p.role = 'user' AND p.status = 'เปิด'
+  ORDER BY coalesce(p.province, '-') ASC, p.unit_code ASC;
+$$;
+GRANT EXECUTE ON FUNCTION public.get_center_tracking_rpc(INT, INT) TO authenticated;

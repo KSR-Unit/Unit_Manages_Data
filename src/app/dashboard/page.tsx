@@ -19,12 +19,11 @@ const QUICK_ACTIONS = [
 
 export default function DashboardPage() {
   const { profile } = useAuth();
+  const currentYearBE = new Date().getFullYear() + 543;
   const [filterMonth, setFilterMonth] = useState('');
-  const [filterYear, setFilterYear] = useState('');
+  const [filterYear, setFilterYear] = useState(String(currentYearBE));
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const currentYearBE = new Date().getFullYear() + 543;
   const yearOptions = Array.from({ length: 5 }, (_, i) => String(currentYearBE - i + 1));
 
   const loadData = useCallback(async () => {

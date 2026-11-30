@@ -18,6 +18,7 @@ export default function TrackingPage() {
   const [year, setYear] = useState(String(prevMonthDate.getFullYear() + 543));
   const [statusFilter, setStatusFilter] = useState<'all' | 'red' | 'yellow' | 'green'>('all');
   const [provinceFilter, setProvinceFilter] = useState('');
+  const [districtFilter, setDistrictFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [centers, setCenters] = useState<CenterTrackingItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,9 +48,19 @@ export default function TrackingPage() {
     return [...s].sort((a, b) => a.localeCompare(b, 'th'));
   }, [centers]);
 
-  const scoped = useMemo(
+  const scopedByProvince = useMemo(
     () => (provinceFilter ? centers.filter((c) => c.province === provinceFilter) : centers),
     [centers, provinceFilter]
+  );
+
+  const districts = useMemo(() => {
+    const s = new Set(scopedByProvince.map((c) => c.district).filter((d) => d && d !== '-'));
+    return [...s].sort((a, b) => a.localeCompare(b, 'th'));
+  }, [scopedByProvince]);
+
+  const scoped = useMemo(
+    () => (districtFilter ? scopedByProvince.filter((c) => c.district === districtFilter) : scopedByProvince),
+    [scopedByProvince, districtFilter]
   );
 
   const counts = useMemo(() => {
@@ -119,16 +130,20 @@ export default function TrackingPage() {
             <input type="search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="ค้นหาชื่อศูนย์ รหัส อำเภอ..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-9 text-base text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none" />
           </div>
           {profile.role === 'admin' && (
-            <select aria-label="กรองจังหวัด" value={provinceFilter} onChange={(e) => setProvinceFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 sm:col-span-3">
+            <select aria-label="กรองจังหวัด" value={provinceFilter} onChange={(e) => { setProvinceFilter(e.target.value); setDistrictFilter(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 sm:col-span-2">
               <option value="">ทุกจังหวัด ({provinces.length})</option>
               {provinces.map((p) => <option key={p} value={p}>จ.{p}</option>)}
             </select>
           )}
+          <select aria-label="กรองอำเภอ" value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)} className={`rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 ${profile.role === 'admin' ? 'sm:col-span-2' : 'sm:col-span-3'}`}>
+            <option value="">ทุกอำเภอ ({districts.length})</option>
+            {districts.map((d) => <option key={d} value={d}>อ.{d}</option>)}
+          </select>
           <select aria-label="เลือกเดือน" value={month} onChange={(e) => setMonth(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 sm:col-span-2">
             {THAI_MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
           </select>
-          <select aria-label="เลือกปี" value={year} onChange={(e) => setYear(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 sm:col-span-2">
-            {yearOptions.map((y) => <option key={y} value={y}>พ.ศ. {y}</option>)}
+          <select aria-label="เลือกปี" value={year} onChange={(e) => setYear(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 sm:col-span-1">
+            {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
       </search>

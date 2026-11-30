@@ -7,8 +7,10 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import type { ReportModuleConfig } from '@/types/domain';
 import { REPORT_MODULES } from '@/config/reportModules';
+import { fetchModuleLookups, saveModuleRecord } from '@/services/moduleService';
 import { ReportRecordsTable } from '@/components/modules/ReportRecordsTable';
 import { ReportRecordModal } from '@/components/modules/ReportRecordModal';
+import { ModuleFilterBar } from '@/components/modules/ModuleFilterBar';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
 import { PaginationBar } from '@/components/ui/PaginationBar';
 import { useFeedback } from '@/components/ui/ToastProvider';
@@ -30,6 +32,7 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
   const [totalItems, setTotalItems] = useState(0);
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
+  const [filters, setFilters] = useState({ province: '', caseFinal: '', dateFrom: '', dateTo: '' });
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<Record<string, any> | null>(null);
@@ -37,38 +40,27 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
   const [otherLawOptions, setOtherLawOptions] = useState<string[]>([]);
 
   useEffect(() => {
-    if (config.slug === 'ems-reports') {
-      supabase
-        .from('dispute_case_statuses')
-        .select('case_type, status_name')
-        .order('status_name', { ascending: true })
-        .then(({ data }) => {
-          const map: Record<string, string[]> = {};
-          for (const r of data || []) {
-            if (!map[r.case_type]) map[r.case_type] = [];
-            map[r.case_type].push(r.status_name);
-          }
-          setCaseStatusMap(map);
-        });
-    } else if (config.slug === 'other-laws') {
-      supabase
-        .from('dispute_other_law_options')
-        .select('display_label')
-        .order('display_label', { ascending: true })
-        .then(({ data }) => setOtherLawOptions((data || []).map((d) => d.display_label)));
-    }
+    fetchModuleLookups(config.slug).then((res) => {
+      setCaseStatusMap(res.caseStatusMap);
+      setOtherLawOptions(res.otherLawOptions);
+    });
   }, [config.slug]);
 
   const fetchRows = useCallback(async () => {
     if (!profile) return;
     setLoading(true);
     try {
-      let query = supabase
-        .from(config.table)
-        .select('*, app_user_profiles(name, province)', { count: 'exact' })
-        .eq('status', 'Active');
+      const selectJoin = filters.province
+        ? '*, app_user_profiles!inner(name, province)'
+        : '*, app_user_profiles(name, province)';
+      let query = supabase.from(config.table).select(selectJoin, { count: 'exact' }).eq('status', 'Active');
 
       if (profile.role === 'user') query = query.eq('user_id', profile.id);
+      if (filters.province) query = query.eq('app_user_profiles.province', filters.province);
+      if (filters.caseFinal && config.slug === 'ems-reports') query = query.eq('case_final', filters.caseFinal);
+      if (filters.dateFrom) query = query.gte(config.dateColumn, filters.dateFrom);
+      if (filters.dateTo) query = query.lte(config.dateColumn, filters.dateTo);
+
       const term = searchTerm.trim();
       if (term) {
         const textCols = config.fields
@@ -92,7 +84,7 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
     } finally {
       setLoading(false);
     }
-  }, [profile, config, page, searchTerm, toast]);
+  }, [profile, config, page, searchTerm, filters, toast]);
 
   useEffect(() => {
     fetchRows();
@@ -101,27 +93,14 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
   if (!profile) return null;
 
   const handleSave = async (formValues: Record<string, any>, isEdit: boolean) => {
-    const allowedKeys = new Set(['user_id', 'unit_code', ...config.fields.map((f) => f.name)]);
-    const cleanPayload: Record<string, any> = { status: 'Active', updated_at: new Date().toISOString() };
-    for (const k of allowedKeys) {
-      if (formValues[k] !== undefined) cleanPayload[k] = formValues[k] === '' ? null : formValues[k];
+    try {
+      const msg = await saveModuleRecord(config, profile, formValues, isEdit);
+      toast(msg);
+      fetchRows();
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ', 'error');
+      throw err;
     }
-    if (cleanPayload.value_in_dispute !== undefined) {
-      cleanPayload.value_in_dispute = Number(cleanPayload.value_in_dispute) || 0;
-    }
-
-    if (isEdit && formValues.id) {
-      const { error } = await supabase.from(config.table).update(cleanPayload).eq('id', formValues.id);
-      if (error) { toast(error.message, 'error'); throw error; }
-      toast('บันทึกการแก้ไขเรียบร้อยแล้ว');
-    } else {
-      cleanPayload.user_id = cleanPayload.user_id || profile.id;
-      cleanPayload.unit_code = cleanPayload.unit_code || profile.unit_code;
-      const { error } = await supabase.from(config.table).insert([cleanPayload]);
-      if (error) { toast(error.message, 'error'); throw error; }
-      toast('เพิ่มข้อมูลใหม่เรียบร้อยแล้ว');
-    }
-    fetchRows();
   };
 
   const handleDelete = async (row: Record<string, any>) => {
@@ -160,6 +139,16 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
       </div>
 
       <SearchToolbar value={searchTerm} onChange={(v) => { setSearchTerm(v); setPage(1); }} totalCount={totalItems} />
+
+      <ModuleFilterBar
+        isAdmin={profile.role === 'admin'}
+        isEms={config.slug === 'ems-reports'}
+        province={filters.province}
+        caseFinal={filters.caseFinal}
+        dateFrom={filters.dateFrom}
+        dateTo={filters.dateTo}
+        onChange={(next) => { setFilters(next); setPage(1); }}
+      />
 
       {loading ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20">

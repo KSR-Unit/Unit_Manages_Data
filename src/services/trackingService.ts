@@ -22,92 +22,36 @@ export async function fetchCenterTrackingList(
   month: number,
   yearBE: number
 ): Promise<CenterTrackingItem[]> {
-  const yearCE = yearBE - 543;
-  const padM = String(month).padStart(2, '0');
-  const lastDay = new Date(yearCE, month, 0).getDate();
-  const startDate = `${yearCE}-${padM}-01`;
-  const endDate = `${yearCE}-${padM}-${String(lastDay).padStart(2, '0')}`;
-
-  // 1. ดึงรายชื่อศูนย์ไกล่เกลี่ยที่เปิดใช้งานทั้งหมดแบบแบ่งหน้าครบทุกศูนย์ (RLS กรองจังหวัดให้อัตโนมัติสำหรับ Sub-Admin)
-  const profiles = await fetchAllPages<any>((from, to) =>
+  const rows = await fetchAllPages<any>((from, to) =>
     supabase
-      .from('app_user_profiles')
-      .select('id, unit_code, name, province, district, subdistrict, phone')
-      .eq('role', 'user')
-      .eq('status', 'เปิด')
-      .order('province', { ascending: true })
+      .rpc('get_center_tracking_rpc', { p_month: month, p_year_be: yearBE })
       .range(from, to)
   );
 
-  if (profiles.length === 0) return [];
-
-  const fetchMonthlyUsers = (table: string, dateCol: string) =>
-    fetchAllPages<{ user_id: string }>((from, to) =>
-      supabase
-        .from(table)
-        .select('user_id')
-        .eq('status', 'Active')
-        .gte(dateCol, startDate)
-        .lte(dateCol, endDate)
-        .range(from, to)
-    );
-
-  const [meetRows, actRows, trainRows, emsRows, lawRows, zeroRows] = await Promise.all([
-    fetchMonthlyUsers('mediation_meetings', 'meeting_date'),
-    fetchMonthlyUsers('mediation_activities', 'activity_date'),
-    fetchMonthlyUsers('mediation_trainings', 'training_date'),
-    fetchMonthlyUsers('dispute_ems_reports', 'end_date_mediation'),
-    fetchMonthlyUsers('dispute_other_laws', 'report_date'),
-    fetchAllPages<any>((from, to) =>
-      supabase
-        .from('mediation_zero_reports')
-        .select('user_id, reporter_name, reporter_position, reporter_phone, created_at')
-        .eq('month', month)
-        .eq('year', yearBE)
-        .eq('status', 'Active')
-        .range(from, to)
-    ),
-  ]);
-
-  const countMap = new Map<string, number>();
-  for (const list of [meetRows, actRows, trainRows, emsRows, lawRows]) {
-    for (const r of list) {
-      countMap.set(r.user_id, (countMap.get(r.user_id) || 0) + 1);
-    }
-  }
-
-  const zeroMap = new Map<string, any>();
-  for (const z of zeroRows) {
-    zeroMap.set(z.user_id, z);
-  }
-
-  const items: CenterTrackingItem[] = profiles.map((p) => {
-    const cnt = countMap.get(p.id) || 0;
-    const z = zeroMap.get(p.id) || null;
-    const status: 'green' | 'yellow' | 'red' =
-      cnt > 0 ? 'green' : z ? 'yellow' : 'red';
+  return rows.map((r) => {
+    const reportCount = Number(r.report_count) || 0;
+    const hasZero = Boolean(r.zero_created_at);
+    const status: CenterTrackingItem['status'] =
+      reportCount > 0 ? 'green' : hasZero ? 'yellow' : 'red';
 
     return {
-      id: p.id,
-      unit_code: p.unit_code,
-      name: p.name || p.unit_code,
-      province: p.province || '-',
-      district: p.district || '-',
-      subdistrict: p.subdistrict || '-',
-      phone: p.phone || '-',
+      id: r.id,
+      unit_code: r.unit_code,
+      name: r.name || r.unit_code,
+      province: r.province || '-',
+      district: r.district || '-',
+      subdistrict: r.subdistrict || '-',
+      phone: r.phone || '-',
       status,
-      reportCount: cnt,
-      zeroInfo: z,
+      reportCount,
+      zeroInfo: hasZero
+        ? {
+            reporter_name: r.zero_reporter_name || '-',
+            reporter_position: r.zero_reporter_position || '-',
+            reporter_phone: r.zero_reporter_phone || '-',
+            created_at: r.zero_created_at,
+          }
+        : undefined,
     };
   });
-
-  const order = { red: 1, yellow: 2, green: 3 };
-  items.sort(
-    (a, b) =>
-      order[a.status] - order[b.status] ||
-      a.province.localeCompare(b.province, 'th') ||
-      a.name.localeCompare(b.name, 'th')
-  );
-
-  return items;
 }
