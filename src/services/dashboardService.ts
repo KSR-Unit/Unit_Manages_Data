@@ -36,7 +36,7 @@ export async function fetchDashboardSummary(
     return (data as any[]) || [];
   };
 
-  const [rpcRes, meetings, plans, activities, trainings, emsReports, otherLaws] = await Promise.all([
+  const [rpcRes, meetings, plans, activities, trainings, emsReports, otherLaws, zeroRes, myMonthRes] = await Promise.all([
     supabase.rpc('get_dashboard_summary_rpc', {
       p_start_date: range?.start ?? null,
       p_end_date: range?.end ?? null,
@@ -50,6 +50,25 @@ export async function fetchDashboardSummary(
     fetchRecent('mediation_trainings', 'id, course_name, training_date, created_at', 'training_date'),
     fetchRecent('dispute_ems_reports', 'id, case_no, end_date_mediation, created_at', 'end_date_mediation'),
     fetchRecent('dispute_other_laws', 'id, dispute_type, report_date, created_at', 'report_date'),
+    supabase
+      .from('mediation_zero_reports')
+      .select('reporter_name, reporter_position, reporter_phone, created_at')
+      .eq('user_id', profile.id)
+      .eq('month', targetMonth)
+      .eq('year', targetYear)
+      .eq('status', 'Active')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    profile.role === 'user'
+      ? supabase
+          .from('dispute_ems_reports')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', profile.id)
+          .eq('status', 'Active')
+          .gte('end_date_mediation', `${targetYear - 543}-${String(targetMonth).padStart(2, '0')}-01`)
+          .lte('end_date_mediation', `${targetYear - 543}-${String(targetMonth).padStart(2, '0')}-${String(new Date(targetYear - 543, targetMonth, 0).getDate()).padStart(2, '0')}`)
+      : Promise.resolve({ count: 0 }),
   ]);
 
   const s = (rpcRes.data || {}) as Record<string, any>;
@@ -80,6 +99,17 @@ export async function fetchDashboardSummary(
   pushRecent(plans, 'แผนงาน', 'title', 'created_at', 'bg-teal-50 text-teal-700 border-teal-200');
   recent.sort((a, b) => b.timestamp - a.timestamp);
 
+  const hasMonthReport = (myMonthRes.count || 0) > 0;
+  const zeroInfo = zeroRes.data
+    ? {
+        reporter_name: zeroRes.data.reporter_name || '-',
+        reporter_position: zeroRes.data.reporter_position || '-',
+        reporter_phone: zeroRes.data.reporter_phone || '-',
+        created_at: zeroRes.data.created_at,
+      }
+    : null;
+  const myMonthStatus: 'green' | 'yellow' | 'red' = hasMonthReport ? 'green' : zeroInfo ? 'yellow' : 'red';
+
   return {
     counts: {
       meetings: Number(s.meetings) || 0,
@@ -93,13 +123,12 @@ export async function fetchDashboardSummary(
     totalBudget: Number(s.totalBudget) || 0,
     totalDisputeValue: Number(s.totalDisputeValue) || 0,
     mediationResults: { success, fail, other: Math.max(0, emsCount - success - fail) },
-    recentActivities: recent.slice(0, 8),
-    zeroReportCheck: {
-      targetMonth,
-      targetYear,
-      hasReport: Boolean(s.hasZeroReport),
-      isGracePeriod,
-    },
+    recentItems: recent.slice(0, 8),
+    targetMonth,
+    targetYear,
+    isGracePeriod,
+    myMonthStatus,
+    zeroReportInfo: zeroInfo,
   };
 }
 
