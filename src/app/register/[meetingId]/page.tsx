@@ -26,12 +26,12 @@ export default function MeetingCheckInPage({
 
   useEffect(() => {
     supabase
-      .from('mediation_meetings')
-      .select('meeting_name, meeting_date, location')
-      .eq('id', meetingId)
+      .rpc('get_public_meeting_info', { p_meeting_id: meetingId })
       .maybeSingle()
       .then(({ data }) => {
-        setMeeting(data);
+        setMeeting(
+          (data as { meeting_name: string; meeting_date: string | null; location: string | null } | null) || null
+        );
         setLoading(false);
       });
   }, [meetingId]);

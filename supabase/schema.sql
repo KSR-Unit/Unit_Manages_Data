@@ -407,15 +407,30 @@ BEGIN
   END LOOP;
 END $$;
 
--- นโยบายตารางลงทะเบียนเข้าประชุมผ่าน QR Code (เปิดให้บุคคลภายนอกสแกนดูหัวข้อประชุมและลงชื่อได้)
+-- ฟังก์ชันอ่านข้อมูลการประชุมแบบสาธารณะเฉพาะรหัสที่ระบุสำหรับหน้า QR ลงทะเบียน (ไม่เปิดอ่านตารางทั้งหมด)
+CREATE OR REPLACE FUNCTION public.get_public_meeting_info(p_meeting_id UUID)
+RETURNS TABLE(meeting_name TEXT, meeting_date DATE, location TEXT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT m.meeting_name, m.meeting_date, m.location
+  FROM public.mediation_meetings m
+  WHERE m.id = p_meeting_id AND m.status = 'Active'
+  LIMIT 1;
+$$;
+GRANT EXECUTE ON FUNCTION public.get_public_meeting_info(UUID) TO anon, authenticated;
+
+-- นโยบายตารางลงทะเบียนเข้าประชุมผ่าน QR Code (จำกัดการอ่านข้อมูลการประชุมตามสิทธิ์จังหวัด/ศูนย์ และเปิดให้สแกนลงชื่อได้เฉพาะการเพิ่มรายชื่อ)
 DROP POLICY IF EXISTS "meetings_public_qr_read" ON public.mediation_meetings;
-CREATE POLICY "meetings_public_qr_read" ON public.mediation_meetings FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "attendees_public_select" ON public.mediation_meeting_attendees;
-CREATE POLICY "attendees_public_select" ON public.mediation_meeting_attendees FOR SELECT USING (true);
+DROP POLICY IF EXISTS "attendees_owner_select" ON public.mediation_meeting_attendees;
+CREATE POLICY "attendees_owner_select" ON public.mediation_meeting_attendees FOR SELECT USING (
+  EXISTS (SELECT 1 FROM public.mediation_meetings m WHERE m.id = meeting_id AND public.can_access_center(m.user_id))
+);
 
 DROP POLICY IF EXISTS "attendees_public_insert" ON public.mediation_meeting_attendees;
-CREATE POLICY "attendees_public_insert" ON public.mediation_meeting_attendees FOR INSERT WITH CHECK (true);
+CREATE POLICY "attendees_public_insert" ON public.mediation_meeting_attendees FOR INSERT WITH CHECK (
+  EXISTS (SELECT 1 FROM public.mediation_meetings m WHERE m.id = meeting_id AND m.status = 'Active')
+);
 
 DROP POLICY IF EXISTS "attendees_owner_delete" ON public.mediation_meeting_attendees;
 CREATE POLICY "attendees_owner_delete" ON public.mediation_meeting_attendees FOR DELETE USING (
@@ -438,7 +453,8 @@ CREATE POLICY "award_settings_admin" ON public.mediation_award_settings FOR ALL 
 
 DROP POLICY IF EXISTS "center_grades_read" ON public.mediation_center_grades;
 CREATE POLICY "center_grades_read" ON public.mediation_center_grades FOR SELECT USING (
-  (user_id IS NOT NULL AND public.can_access_center(user_id)) OR public.get_my_role() IN ('admin', 'subadmin')
+  public.get_my_role() = 'admin'
+  OR (user_id IS NOT NULL AND public.can_access_center(user_id))
 );
 DROP POLICY IF EXISTS "center_grades_admin" ON public.mediation_center_grades;
 CREATE POLICY "center_grades_admin" ON public.mediation_center_grades FOR ALL USING (public.get_my_role() = 'admin');
