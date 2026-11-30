@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, RefreshCw, Loader2, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
+import { Search, RefreshCw, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useAuth } from '@/context/AuthContext';
 import { fetchCenterTrackingList } from '@/services/trackingService';
 import type { CenterTrackingItem } from '@/types/domain';
@@ -149,9 +150,7 @@ export default function TrackingPage() {
       </search>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" />
-        </div>
+        <RlpdLoadingIndicator message="กำลังตรวจสอบสถานะการรายงานรายศูนย์..." />
       ) : (
         <TrackingCenterGrid items={filtered} />
       )}

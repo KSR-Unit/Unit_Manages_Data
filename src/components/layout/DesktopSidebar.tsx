@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Scale, LogOut, Settings } from 'lucide-react';
+import { LogOut, Settings } from 'lucide-react';
 import { NAV_SECTIONS } from '@/config/navigation';
 import type { UserProfile } from '@/types/domain';
 import { formatCenterFullName } from '@/utils/formatters';
@@ -28,8 +28,8 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
   return (
     <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
       <div className="flex h-18 items-center gap-3 border-b border-slate-100 px-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-          <Scale className="h-5 w-5" aria-hidden="true" />
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+          <img src="/logo-rlpd.png" alt="กรมคุ้มครองสิทธิและเสรีภาพ" className="h-full w-full object-contain" />
         </div>
         <div className="min-w-0">
           <p className="truncate text-base font-bold text-slate-900">ระบบศูนย์ไกล่เกลี่ยฯ</p>

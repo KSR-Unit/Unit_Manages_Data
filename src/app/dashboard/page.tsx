@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Scale, Users, Megaphone, HandCoins, ClipboardCheck, Loader2, ChevronRight } from 'lucide-react';
+import { Scale, Users, Megaphone, HandCoins, ClipboardCheck, ChevronRight } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { useAuth } from '@/context/AuthContext';
 import { fetchDashboardSummary } from '@/services/dashboardService';
 import type { DashboardSummary } from '@/types/domain';
@@ -119,10 +120,7 @@ export default function DashboardPage() {
       </section>
 
       {loading || !summary ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white py-20 text-slate-500">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" />
-          <p className="mt-3 text-sm font-medium">กำลังประมวลผลข้อมูลสถิติจริง...</p>
-        </div>
+        <RlpdLoadingIndicator message="กำลังประมวลผลข้อมูลสถิติจริง..." />
       ) : (
         <>
           {!filterMonth && (

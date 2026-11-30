@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { MeetingFormModal } from '@/components/meetings/MeetingFormModal';
@@ -135,9 +136,7 @@ export default function MeetingsPage() {
       />
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" />
-        </div>
+        <RlpdLoadingIndicator message="กำลังโหลดข้อมูลการประชุมคณะทำงาน..." />
       ) : (
         <MeetingsTable
           rows={rows}

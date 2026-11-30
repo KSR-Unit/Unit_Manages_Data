@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { AssessmentWizardModal, type CriterionAnswer } from '@/components/assessment/AssessmentWizardModal';
@@ -137,7 +137,7 @@ export default function AssessmentPage() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20"><Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" /></div>
+        <RlpdLoadingIndicator message="กำลังโหลดข้อมูลการประเมินศูนย์ต้นแบบ..." />
       ) : viewMode === 'admin' && profile.role === 'admin' ? (
         <AssessmentAdminPanel settings={settings} onSettingsSaved={loadData} />
       ) : (

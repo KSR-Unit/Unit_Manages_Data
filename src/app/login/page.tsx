@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Scale, Eye, EyeOff, Loader2, AlertCircle, LogIn } from 'lucide-react';
+import { Eye, EyeOff, Loader2, AlertCircle, LogIn } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 
@@ -77,8 +77,8 @@ export default function LoginPage() {
     <main className="flex min-h-dvh flex-col justify-start bg-gradient-to-b from-blue-50 via-slate-50 to-slate-100 px-4 pt-8 pb-12 sm:justify-center sm:pt-12">
       <div className="mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
         <div className="mb-6 flex items-center gap-3.5">
-          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-600/25">
-            <Scale className="h-7 w-7" aria-hidden="true" />
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+            <img src="/logo-rlpd.png" alt="ตราสัญลักษณ์กรมคุ้มครองสิทธิและเสรีภาพ" className="h-full w-full object-contain" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-900">เข้าสู่ระบบศูนย์ไกล่เกลี่ยฯ</h1>

@@ -2,6 +2,7 @@
 
 import React, { use, useEffect, useState } from 'react';
 import { CheckCircle2, Users, Loader2, Calendar, MapPin } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { formatThaiDate } from '@/utils/formatters';
 
@@ -60,11 +61,7 @@ export default function MeetingCheckInPage({
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-50">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" />
-      </div>
-    );
+    return <RlpdLoadingIndicator fullScreen message="กำลังโหลดข้อมูลการประชุม..." />;
   }
 
   return (

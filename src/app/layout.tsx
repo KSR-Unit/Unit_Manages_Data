@@ -14,6 +14,11 @@ export const metadata: Metadata = {
   title: 'ระบบบริหารข้อมูลศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน | กสร.',
   description:
     'ระบบบริหารข้อมูลการดำเนินงาน รายงานผลการไกล่เกลี่ย คำขอเงินกองทุนยุติธรรม และการประเมินองค์กรต้นแบบ กรมคุ้มครองสิทธิและเสรีภาพ',
+  icons: {
+    icon: '/logo-rlpd.png',
+    shortcut: '/logo-rlpd.png',
+    apple: '/logo-rlpd.png',
+  },
 };
 
 export const viewport: Viewport = {

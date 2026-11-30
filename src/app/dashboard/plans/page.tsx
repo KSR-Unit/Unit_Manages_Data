@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, CalendarRange, Loader2 } from 'lucide-react';
+import { Plus, CalendarRange } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { PlanFormModal } from '@/components/plans/PlanFormModal';
@@ -132,9 +133,7 @@ export default function PlansPage() {
       />
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" />
-        </div>
+        <RlpdLoadingIndicator message="กำลังโหลดแผนการดำเนินงานประจำปี..." />
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center text-slate-500">
           <CalendarRange className="h-10 w-10 text-slate-400" aria-hidden="true" />

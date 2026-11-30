@@ -2,7 +2,8 @@
 
 import React, { use, useCallback, useEffect, useState } from 'react';
 import { notFound } from 'next/navigation';
-import { Plus, Loader2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import type { ReportModuleConfig } from '@/types/domain';
@@ -151,9 +152,7 @@ function ModuleCrudContent({ config }: { config: ReportModuleConfig }) {
       />
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" />
-        </div>
+        <RlpdLoadingIndicator message={`กำลังโหลดข้อมูล${config.title}...`} />
       ) : (
         <ReportRecordsTable
           caption={config.title}

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, HandCoins, Pencil, Trash2, Loader2, ExternalLink } from 'lucide-react';
+import { Plus, HandCoins, Pencil, Trash2, ExternalLink } from 'lucide-react';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { formatCurrency, formatThaiDate } from '@/utils/formatters';
@@ -121,7 +122,7 @@ export default function JusticeFundPage() {
       <SearchToolbar value={searchTerm} onChange={setSearchTerm} placeholder="ค้นหาชื่อโครงการ ศูนย์ไกล่เกลี่ย หรือสถานะ..." totalCount={filtered.length} unitLabel="คำขอ" />
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20"><Loader2 className="h-8 w-8 animate-spin text-blue-600" aria-hidden="true" /></div>
+        <RlpdLoadingIndicator message="กำลังโหลดคำขอรับเงินกองทุนยุติธรรม..." />
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center text-slate-500">
           <HandCoins className="h-10 w-10 text-slate-400" aria-hidden="true" />
