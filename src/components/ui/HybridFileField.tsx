@@ -18,7 +18,7 @@ interface HybridFileFieldProps {
 
 /**
  * ช่องแนบไฟล์ตามกฎ Hybrid Storage Strategy (AGENTS.md):
- * 1. โหมดอัปโหลดไฟล์: บีบอัดภาพเป็น WebP (<=1280px) อัตโนมัติ และจำกัด PDF <= 5 MB
+ * 1. โหมดอัปโหลดไฟล์: บีบอัดภาพเป็น WebP (<=1280px) อัตโนมัติ และจำกัด PDF <= 3 MB
  * 2. โหมดลิงก์คลาวด์ภายนอก: วางลิงก์ Google Drive / OneDrive พร้อมคำเตือนตั้งค่าสาธารณะ
  */
 export function HybridFileField({
@@ -59,7 +59,7 @@ export function HybridFileField({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'อัปโหลดไม่สำเร็จ';
       toast(msg, 'error');
-      if (msg.includes('5 MB')) setMode('cloud');
+      if (msg.includes('3 MB') || msg.includes('5 MB')) setMode('cloud');
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -135,7 +135,7 @@ export function HybridFileField({
               <>
                 <Upload className="h-6 w-6 text-blue-600" aria-hidden="true" />
                 <span className="text-sm font-semibold text-slate-800">
-                  แตะเพื่อเลือกรูปภาพ หรือไฟล์ PDF (ไม่เกิน 5 MB)
+                  แตะเพื่อเลือกรูปภาพ หรือไฟล์ PDF (ไม่เกิน 3 MB)
                 </span>
                 <span className="text-xs text-slate-500">
                   {onCertificateScan
@@ -180,7 +180,7 @@ export function HybridFileField({
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
             <span>
-              <strong>ข้อควรระวัง:</strong> สำหรับไฟล์ใหญ่เกิน 5 MB หรือโฟลเดอร์รูปภาพ กรุณาตั้งค่าการแชร์ลิงก์เป็น{' '}
+              <strong>ข้อควรระวัง:</strong> สำหรับไฟล์ใหญ่เกิน 3 MB หรือโฟลเดอร์รูปภาพ กรุณาตั้งค่าการแชร์ลิงก์เป็น{' '}
               <strong>&ldquo;ทุกคนที่มีลิงก์สามารถดูได้&rdquo;</strong> เพื่อให้เจ้าหน้าที่จังหวัดและผู้บริหารเปิดตรวจได้โดยไม่ติดสิทธิ์
             </span>
           </div>

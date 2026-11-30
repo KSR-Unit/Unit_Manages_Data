@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 
-const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB ตามกฎ Hybrid Storage
+const MAX_PDF_BYTES = 3 * 1024 * 1024; // 3 MB เพื่อความปลอดภัยของ Vercel payload เมื่อส่งเข้า Google Drive
 const MAX_IMAGE_WIDTH = 1280;
 const WEBP_QUALITY = 0.8;
 
@@ -48,10 +48,23 @@ export async function compressImageToWebP(file: File): Promise<Blob> {
   });
 }
 
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      resolve(res.includes(',') ? res.split(',')[1] : res);
+    };
+    reader.onerror = () => reject(new Error('อ่านข้อมูลไฟล์ไม่สำเร็จ'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
- * อัปโหลดไฟล์เข้า Supabase Storage ตามกฎ Hybrid Storage:
- * - รูปภาพ -> ย่อ <=1280px และแปลงเป็น WebP ก่อนอัปโหลดเสมอ
- * - PDF -> จำกัดไม่เกิน 5 MB (เกินกว่านั้นให้ใช้โหมดแนบลิงก์ Google Drive / OneDrive)
+ * อัปโหลดไฟล์:
+ * 1) ย่อรูป <=1280px WebP (Quality 0.8) หรือเช็ก PDF <=3MB
+ * 2) ส่งเข้า Google Drive โฟลเดอร์กลางผ่าน /api/storage/upload (ใช้พื้นที่ Supabase 0 KB)
+ * 3) หากยังไม่เปิดใช้ GAS Drive Bridge จะ fallback ไป Supabase Storage อัตโนมัติ
  */
 export async function uploadHybridFile(
   file: File,
@@ -67,7 +80,7 @@ export async function uploadHybridFile(
 
   if (isPdf && file.size > MAX_PDF_BYTES) {
     throw new Error(
-      'ไฟล์ PDF มีขนาดเกิน 5 MB กรุณาเปลี่ยนไปใช้โหมด "แนบลิงก์ Google Drive / OneDrive" เพื่อประหยัดพื้นที่จัดเก็บ'
+      'ไฟล์ PDF มีขนาดเกิน 3 MB กรุณาใช้โหมด "แนบลิงก์ Google Drive / OneDrive" เพื่อความรวดเร็วและประหยัดพื้นที่'
     );
   }
 
@@ -81,22 +94,40 @@ export async function uploadHybridFile(
     contentType = 'image/webp';
   }
 
-  const safePrefix = folderPrefix.replace(/[^a-zA-Z0-9_-]/g, '');
-  const path = `${userId}/${safePrefix}_${Date.now()}.${ext}`;
+  const safePrefix = folderPrefix.replace(/[^a-zA-Z0-9_-]/g, '') || 'file';
+  const fileName = `${userId.slice(0, 8)}_${safePrefix}_${Date.now()}.${ext}`;
 
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+
+  if (token) {
+    const base64 = await blobToBase64(uploadPayload);
+    const res = await fetch('/api/storage/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ fileName, mimeType: contentType, base64, folderPrefix: safePrefix }),
+    });
+    const data = (await res.json()) as { ok?: boolean; url?: string; fallback?: boolean; error?: string };
+    if (data.ok && data.url) {
+      return { publicUrl: data.url, displayName: file.name };
+    }
+    if (!data.fallback) {
+      throw new Error(data.error || 'อัปโหลดไฟล์เข้า Google Drive ไม่สำเร็จ');
+    }
+  }
+
+  const path = `${userId}/${safePrefix}_${Date.now()}.${ext}`;
   const { error } = await supabase.storage.from('documents').upload(path, uploadPayload, {
     cacheControl: '3600',
     upsert: true,
     contentType,
   });
 
-  if (error) {
-    throw new Error(`อัปโหลดไฟล์ไม่สำเร็จ: ${error.message}`);
-  }
+  if (error) throw new Error(`อัปโหลดไฟล์ไม่สำเร็จ: ${error.message}`);
 
   const { data } = supabase.storage.from('documents').getPublicUrl(path);
-  return {
-    publicUrl: data.publicUrl,
-    displayName: file.name,
-  };
+  return { publicUrl: data.publicUrl, displayName: file.name };
 }
