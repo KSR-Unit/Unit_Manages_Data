@@ -625,3 +625,179 @@ AS $$
   ORDER BY coalesce(p.province, '-') ASC, p.unit_code ASC;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_center_tracking_rpc(INT, INT) TO authenticated;
+
+
+-- ==============================================================================
+-- 5. กลุ่มทะเบียนศูนย์ไกล่เกลี่ย คณะทำงาน และการตรวจประเมินมาตรฐาน (Master Registry)
+-- ==============================================================================
+ALTER TABLE public.app_user_profiles
+  ADD COLUMN IF NOT EXISTS center_code TEXT,
+  ADD COLUMN IF NOT EXISTS legacy_center_key TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_app_user_profiles_center_code ON public.app_user_profiles(center_code);
+
+CREATE TABLE IF NOT EXISTS public.mediation_centers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  fiscal_year TEXT NOT NULL DEFAULT '2568',
+  center_code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT 'community',
+  province TEXT NOT NULL,
+  district TEXT NOT NULL DEFAULT '',
+  subdistrict TEXT DEFAULT '',
+  region TEXT NOT NULL DEFAULT 'อื่นๆ',
+  coordinator_name TEXT,
+  phone TEXT,
+  mediators_count INT DEFAULT 0,
+  status TEXT DEFAULT 'ขึ้นทะเบียนแล้ว',
+  established_date DATE,
+  legacy_rowkey TEXT UNIQUE,
+  abbreviation TEXT DEFAULT 'ศกช.',
+  center_type_current TEXT,
+  center_type_original TEXT,
+  center_type_new TEXT,
+  address_no TEXT,
+  moo TEXT,
+  village_or_building TEXT,
+  road_soi TEXT,
+  postcode TEXT,
+  area_code TEXT,
+  province_abbr TEXT,
+  center_seq TEXT,
+  co_applicants_count INT DEFAULT 0,
+  has_signboard TEXT,
+  has_photo TEXT,
+  photo_url TEXT,
+  latitude NUMERIC(12, 8),
+  longitude NUMERIC(12, 8),
+  raw_lat_long TEXT,
+  order_no TEXT,
+  order_year TEXT,
+  notes TEXT,
+  venue_type TEXT,
+  organization_type TEXT,
+  application_day TEXT,
+  application_month TEXT,
+  application_year TEXT,
+  has_score BOOLEAN DEFAULT false,
+  has_qualification BOOLEAN DEFAULT false,
+  order_date_day TEXT,
+  order_date_month TEXT,
+  order_date_year TEXT,
+  is_score_passed BOOLEAN DEFAULT false,
+  termination_order_no TEXT,
+  termination_order_year TEXT,
+  termination_date TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_mediation_centers_center_code ON public.mediation_centers(center_code);
+CREATE INDEX IF NOT EXISTS idx_mediation_centers_province ON public.mediation_centers(province);
+
+CREATE TABLE IF NOT EXISTS public.mediation_center_committees (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  legacy_committee_key TEXT UNIQUE,
+  legacy_center_key TEXT,
+  center_id UUID REFERENCES public.mediation_centers(id) ON DELETE SET NULL,
+  citizen_id TEXT,
+  title TEXT,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  ethnicity TEXT DEFAULT 'ไทย',
+  nationality TEXT DEFAULT 'ไทย',
+  address_no TEXT,
+  moo TEXT,
+  village_or_building TEXT,
+  road_soi TEXT,
+  subdistrict TEXT,
+  district TEXT,
+  province TEXT,
+  postcode TEXT,
+  phone TEXT,
+  fax TEXT,
+  email TEXT,
+  is_establishment_applicant BOOLEAN DEFAULT false,
+  is_trained_mediator BOOLEAN DEFAULT false,
+  is_trained_center_committee BOOLEAN DEFAULT false,
+  training_batch TEXT,
+  certificate_no TEXT,
+  social_position TEXT,
+  committee_role TEXT NOT NULL DEFAULT 'คณะทำงาน',
+  term_status TEXT DEFAULT 'active',
+  is_competent BOOLEAN DEFAULT true,
+  has_no_imprisonment BOOLEAN DEFAULT true,
+  order_no TEXT,
+  order_year TEXT,
+  order_seq TEXT,
+  extension_order_no TEXT,
+  extension_order_year TEXT,
+  amendment_order_no TEXT,
+  amendment_order_year TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_mediation_center_committees_center_id ON public.mediation_center_committees(center_id);
+CREATE INDEX IF NOT EXISTS idx_mediation_center_committees_legacy_center ON public.mediation_center_committees(legacy_center_key);
+CREATE INDEX IF NOT EXISTS idx_mediation_center_committees_province ON public.mediation_center_committees(province);
+
+CREATE TABLE IF NOT EXISTS public.mediation_center_assessments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  legacy_assessment_key TEXT,
+  legacy_center_key TEXT,
+  center_code TEXT,
+  center_id UUID REFERENCES public.mediation_centers(id) ON DELETE SET NULL,
+  assessment_type TEXT NOT NULL,
+  center_name TEXT,
+  province TEXT,
+  district TEXT,
+  subdistrict TEXT,
+  fiscal_year TEXT,
+  assessment_result TEXT,
+  grade_tier TEXT,
+  raw_data JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(assessment_type, legacy_assessment_key)
+);
+CREATE INDEX IF NOT EXISTS idx_mediation_center_assessments_center_id ON public.mediation_center_assessments(center_id);
+CREATE INDEX IF NOT EXISTS idx_mediation_center_assessments_province ON public.mediation_center_assessments(province);
+CREATE INDEX IF NOT EXISTS idx_mediation_center_assessments_type ON public.mediation_center_assessments(assessment_type);
+
+ALTER TABLE public.mediation_centers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mediation_center_committees ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mediation_center_assessments ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "master_centers_staff_all" ON public.mediation_centers;
+CREATE POLICY "master_centers_staff_all" ON public.mediation_centers FOR ALL USING (
+  public.get_my_role() = 'admin'
+  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+) WITH CHECK (
+  public.get_my_role() = 'admin'
+  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+);
+
+DROP POLICY IF EXISTS "master_centers_user_self" ON public.mediation_centers;
+CREATE POLICY "master_centers_user_self" ON public.mediation_centers FOR SELECT USING (
+  EXISTS (
+    SELECT 1 FROM public.app_user_profiles p
+    WHERE p.id = auth.uid() AND (p.center_code = center_code OR p.legacy_center_key = legacy_rowkey)
+  )
+);
+
+DROP POLICY IF EXISTS "committees_staff_pdpa" ON public.mediation_center_committees;
+CREATE POLICY "committees_staff_pdpa" ON public.mediation_center_committees FOR ALL USING (
+  public.get_my_role() = 'admin'
+  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+) WITH CHECK (
+  public.get_my_role() = 'admin'
+  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+);
+
+DROP POLICY IF EXISTS "assessments_staff_all" ON public.mediation_center_assessments;
+CREATE POLICY "assessments_staff_all" ON public.mediation_center_assessments FOR ALL USING (
+  public.get_my_role() = 'admin'
+  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+) WITH CHECK (
+  public.get_my_role() = 'admin'
+  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+);
