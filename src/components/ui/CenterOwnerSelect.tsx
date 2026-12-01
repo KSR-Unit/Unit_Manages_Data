@@ -15,28 +15,41 @@ interface CenterOwnerSelectProps {
 /**
  * ตัวเลือกศูนย์เจ้าของข้อมูล (แสดงเฉพาะ Admin ส่วนกลาง และ Sub-Admin จังหวัด)
  */
+const ownerCache = new Map<string, UserProfile[]>();
+
 export function CenterOwnerSelect({ currentProfile, value, onChange }: CenterOwnerSelectProps) {
-  const [centers, setCenters] = useState<UserProfile[]>([]);
+  const [centers, setCenters] = useState<UserProfile[]>(() =>
+    currentProfile ? ownerCache.get(currentProfile.id) || [] : []
+  );
   const selectId = useId();
 
   const canSelect = currentProfile?.role === 'admin' || currentProfile?.role === 'subadmin';
 
   useEffect(() => {
-    if (!canSelect) return;
+    if (!canSelect || !currentProfile) return;
+    const cached = ownerCache.get(currentProfile.id);
+    if (cached) {
+      setCenters(cached);
+      return;
+    }
     let active = true;
     supabase
       .from('app_user_profiles')
-      .select('id, unit_code, email, role, status, name, province, district, subdistrict, phone')
+      .select('id, unit_code, name, province, district, subdistrict')
       .eq('status', 'เปิด')
       .order('province', { ascending: true })
       .order('name', { ascending: true })
       .then(({ data }) => {
-        if (active && data) setCenters(data as UserProfile[]);
+        if (active && data) {
+          const list = data as UserProfile[];
+          ownerCache.set(currentProfile.id, list);
+          setCenters(list);
+        }
       });
     return () => {
       active = false;
     };
-  }, [canSelect]);
+  }, [canSelect, currentProfile]);
 
   if (!canSelect) return null;
 

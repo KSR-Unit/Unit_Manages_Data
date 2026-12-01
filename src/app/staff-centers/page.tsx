@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus, MapPin, Phone, ChevronRight, Building2, UserCheck, FileCheck2, ShieldOff } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { THAI_PROVINCES } from '@/config/provinces';
 import { useAuth } from '@/context/AuthContext';
 import type { MasterCenter, StaffCentersSummary } from '@/types/staffCenters';
 import { fetchMasterCentersPage, fetchStaffCentersSummary, saveMasterCenter } from '@/services/staffCentersService';
@@ -26,23 +26,12 @@ export default function StaffCentersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [province, setProvince] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'terminated'>('all');
-  const [provinces, setProvinces] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
     fetchStaffCentersSummary().then(setSummary).catch(() => {});
-    if (profile?.role === 'admin') {
-      supabase
-        .from('app_user_profiles')
-        .select('province')
-        .eq('role', 'subadmin')
-        .not('province', 'is', null)
-        .then(({ data }) => {
-          setProvinces([...new Set((data || []).map((r) => r.province).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th')));
-        });
-    }
-  }, [profile?.role]);
+  }, []);
 
   const loadCenters = useCallback(async () => {
     setLoading(true);
@@ -99,7 +88,7 @@ export default function StaffCentersPage() {
         {profile.role === 'admin' && (
           <select aria-label="กรองจังหวัด" value={province} onChange={(e) => { setProvince(e.target.value); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
             <option value="">ทุกจังหวัด</option>
-            {provinces.map((p) => <option key={p} value={p}>จ.{p}</option>)}
+            {THAI_PROVINCES.map((p) => <option key={p} value={p}>จ.{p}</option>)}
           </select>
         )}
         <select aria-label="กรองสถานะศูนย์" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">

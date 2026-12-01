@@ -30,7 +30,11 @@ export async function fetchMasterCentersPage(opts: {
   statusFilter?: 'all' | 'active' | 'terminated';
   typeFilter?: string;
 }) {
-  let q = supabase.from('mediation_centers').select('*', { count: 'exact' });
+  let q = supabase
+    .from('mediation_centers')
+    .select('id, center_code, name, province, district, subdistrict, phone, status, termination_order_no', {
+      count: 'exact',
+    });
   const term = (opts.search || '').trim();
   if (term) {
     q = q.or(`name.ilike.%${term}%,center_code.ilike.%${term}%,district.ilike.%${term}%,order_no.ilike.%${term}%`);
@@ -149,7 +153,11 @@ export async function fetchCommitteesPage(opts: {
   trainedOnly?: boolean;
   search?: string;
 }) {
-  let q = supabase.from('mediation_center_committees').select('*', { count: 'exact' });
+  let q = supabase
+    .from('mediation_center_committees')
+    .select('id, center_id, title, first_name, last_name, committee_role, term_status, district, province, certificate_no', {
+      count: 'exact',
+    });
   if (opts.province) q = q.eq('province', opts.province);
   if (opts.trainedOnly) q = q.or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true');
   const term = (opts.search || '').trim();

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Filter, RotateCcw } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { THAI_PROVINCES } from '@/config/provinces';
 
 interface ModuleFilterBarProps {
   isAdmin: boolean;
@@ -23,23 +23,6 @@ export function ModuleFilterBar({
   dateTo,
   onChange,
 }: ModuleFilterBarProps) {
-  const [provinces, setProvinces] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    supabase
-      .from('app_user_profiles')
-      .select('province')
-      .eq('role', 'subadmin')
-      .not('province', 'is', null)
-      .then(({ data }) => {
-        const uniq = [...new Set((data || []).map((r) => r.province).filter(Boolean))].sort((a, b) =>
-          a.localeCompare(b, 'th')
-        );
-        setProvinces(uniq);
-      });
-  }, [isAdmin]);
-
   const hasFilters = Boolean(province || caseFinal || dateFrom || dateTo);
 
   return (
@@ -57,7 +40,7 @@ export function ModuleFilterBar({
           className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800"
         >
           <option value="">ทุกจังหวัด</option>
-          {provinces.map((p) => (
+          {THAI_PROVINCES.map((p) => (
             <option key={p} value={p}>จ.{p}</option>
           ))}
         </select>

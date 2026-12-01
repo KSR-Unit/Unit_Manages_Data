@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { UserCheck, ChevronRight } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { THAI_PROVINCES } from '@/config/provinces';
 import { useAuth } from '@/context/AuthContext';
 import type { CenterCommittee } from '@/types/staffCenters';
 import { fetchCommitteesPage } from '@/services/staffCentersService';
@@ -24,21 +24,7 @@ export default function StaffCommitteesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [province, setProvince] = useState('');
   const [trainedOnly, setTrainedOnly] = useState(false);
-  const [provinces, setProvinces] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (profile?.role === 'admin') {
-      supabase
-        .from('app_user_profiles')
-        .select('province')
-        .eq('role', 'subadmin')
-        .not('province', 'is', null)
-        .then(({ data }) => {
-          setProvinces([...new Set((data || []).map((r) => r.province).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th')));
-        });
-    }
-  }, [profile?.role]);
 
   const loadRows = useCallback(async () => {
     setLoading(true);
@@ -72,7 +58,7 @@ export default function StaffCommitteesPage() {
         {profile.role === 'admin' && (
           <select aria-label="กรองจังหวัด" value={province} onChange={(e) => { setProvince(e.target.value); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
             <option value="">ทุกจังหวัด</option>
-            {provinces.map((p) => <option key={p} value={p}>จ.{p}</option>)}
+            {THAI_PROVINCES.map((p) => <option key={p} value={p}>จ.{p}</option>)}
           </select>
         )}
         <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800">
