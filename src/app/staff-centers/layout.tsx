@@ -73,7 +73,7 @@ export default function StaffCentersLayout({ children }: { children: React.React
         </main>
       </div>
       <MobileBottomNav profile={profile} onOpenProfile={() => setProfileModalOpen(true)} onSignOut={handleSignOut} />
-      <ProfileSettingsModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} profile={profile} onUpdated={refreshProfile} />
+      <ProfileSettingsModal open={profileModalOpen} onClose={() => setProfileModalOpen(false)} profile={profile} onSaved={refreshProfile} />
     </div>
   );
 }
