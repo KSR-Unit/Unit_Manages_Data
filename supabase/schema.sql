@@ -693,6 +693,7 @@ CREATE TABLE IF NOT EXISTS public.mediation_centers (
 );
 CREATE INDEX IF NOT EXISTS idx_mediation_centers_center_code ON public.mediation_centers(center_code);
 CREATE INDEX IF NOT EXISTS idx_mediation_centers_province ON public.mediation_centers(province);
+CREATE INDEX IF NOT EXISTS idx_mc_norm_prov ON public.mediation_centers (public.normalize_province_name(province));
 
 CREATE TABLE IF NOT EXISTS public.mediation_center_committees (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -739,6 +740,7 @@ CREATE TABLE IF NOT EXISTS public.mediation_center_committees (
 CREATE INDEX IF NOT EXISTS idx_mediation_center_committees_center_id ON public.mediation_center_committees(center_id);
 CREATE INDEX IF NOT EXISTS idx_mediation_center_committees_legacy_center ON public.mediation_center_committees(legacy_center_key);
 CREATE INDEX IF NOT EXISTS idx_mediation_center_committees_province ON public.mediation_center_committees(province);
+CREATE INDEX IF NOT EXISTS idx_mcc_norm_prov ON public.mediation_center_committees (public.normalize_province_name(province));
 
 CREATE TABLE IF NOT EXISTS public.mediation_center_assessments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -762,6 +764,7 @@ CREATE TABLE IF NOT EXISTS public.mediation_center_assessments (
 CREATE INDEX IF NOT EXISTS idx_mediation_center_assessments_center_id ON public.mediation_center_assessments(center_id);
 CREATE INDEX IF NOT EXISTS idx_mediation_center_assessments_province ON public.mediation_center_assessments(province);
 CREATE INDEX IF NOT EXISTS idx_mediation_center_assessments_type ON public.mediation_center_assessments(assessment_type);
+CREATE INDEX IF NOT EXISTS idx_mca_norm_prov ON public.mediation_center_assessments (public.normalize_province_name(province));
 
 ALTER TABLE public.mediation_centers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mediation_center_committees ENABLE ROW LEVEL SECURITY;
@@ -769,37 +772,37 @@ ALTER TABLE public.mediation_center_assessments ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "master_centers_staff_all" ON public.mediation_centers;
 CREATE POLICY "master_centers_staff_all" ON public.mediation_centers FOR ALL USING (
-  public.get_my_role() = 'admin'
-  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+  (SELECT public.get_my_role()) = 'admin'
+  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
 ) WITH CHECK (
-  public.get_my_role() = 'admin'
-  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+  (SELECT public.get_my_role()) = 'admin'
+  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
 );
 
 DROP POLICY IF EXISTS "master_centers_user_self" ON public.mediation_centers;
 CREATE POLICY "master_centers_user_self" ON public.mediation_centers FOR SELECT USING (
-  EXISTS (
+  (SELECT public.get_my_role()) = 'user' AND EXISTS (
     SELECT 1 FROM public.app_user_profiles p
-    WHERE p.id = auth.uid() AND (p.center_code = center_code OR p.legacy_center_key = legacy_rowkey)
+    WHERE p.id = (SELECT auth.uid()) AND (p.center_code = mediation_centers.center_code OR p.legacy_center_key = mediation_centers.legacy_rowkey)
   )
 );
 
 DROP POLICY IF EXISTS "committees_staff_pdpa" ON public.mediation_center_committees;
 CREATE POLICY "committees_staff_pdpa" ON public.mediation_center_committees FOR ALL USING (
-  public.get_my_role() = 'admin'
-  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+  (SELECT public.get_my_role()) = 'admin'
+  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
 ) WITH CHECK (
-  public.get_my_role() = 'admin'
-  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+  (SELECT public.get_my_role()) = 'admin'
+  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
 );
 
 DROP POLICY IF EXISTS "assessments_staff_all" ON public.mediation_center_assessments;
 CREATE POLICY "assessments_staff_all" ON public.mediation_center_assessments FOR ALL USING (
-  public.get_my_role() = 'admin'
-  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+  (SELECT public.get_my_role()) = 'admin'
+  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
 ) WITH CHECK (
-  public.get_my_role() = 'admin'
-  OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
+  (SELECT public.get_my_role()) = 'admin'
+  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
 );
 
 
