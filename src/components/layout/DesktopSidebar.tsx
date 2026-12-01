@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogOut, Settings } from 'lucide-react';
-import { NAV_SECTIONS } from '@/config/navigation';
+import { NAV_SECTIONS, STAFF_NAV_SECTIONS } from '@/config/navigation';
 import type { UserProfile } from '@/types/domain';
 import { formatCenterFullName } from '@/utils/formatters';
 
@@ -23,6 +23,8 @@ const ROLE_LABELS = {
 export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSidebarProps) {
   const pathname = usePathname();
   const canSeeAdmin = profile.role === 'admin' || profile.role === 'subadmin';
+  const isStaffMode = pathname.startsWith('/staff-centers');
+  const sections = isStaffMode ? STAFF_NAV_SECTIONS : NAV_SECTIONS;
   const badge = ROLE_LABELS[profile.role] || ROLE_LABELS.user;
 
   return (
@@ -32,13 +34,38 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
           <img src="/logo-rlpd.png" alt="กรมคุ้มครองสิทธิและเสรีภาพ" className="h-full w-full object-contain" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-base font-bold text-slate-900">ระบบศูนย์ไกล่เกลี่ยฯ</p>
+          <p className="truncate text-base font-bold text-slate-900">
+            {isStaffMode ? 'ทะเบียนศูนย์ (เจ้าหน้าที่)' : 'ระบบศูนย์ไกล่เกลี่ยฯ'}
+          </p>
           <p className="truncate text-xs text-slate-500">กรมคุ้มครองสิทธิและเสรีภาพ</p>
         </div>
       </div>
 
+      {canSeeAdmin && (
+        <div className="border-b border-slate-100 px-4 py-3">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+            <Link
+              href="/dashboard"
+              className={`rounded-lg px-2 py-2 text-center text-xs font-bold transition ${
+                !isStaffMode ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              รายงานผลศูนย์
+            </Link>
+            <Link
+              href="/staff-centers"
+              className={`rounded-lg px-2 py-2 text-center text-xs font-bold transition ${
+                isStaffMode ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              ทะเบียนศูนย์ฯ
+            </Link>
+          </div>
+        </div>
+      )}
+
       <nav aria-label="เมนูหลัก" className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
-        {NAV_SECTIONS.map((section) => {
+        {sections.map((section) => {
           const visibleItems = section.items.filter(
             (it) => !it.adminOrSubadminOnly || canSeeAdmin
           );
@@ -53,8 +80,8 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
                   const active =
-                    item.href === '/dashboard'
-                      ? pathname === '/dashboard'
+                    item.href === '/dashboard' || item.href === '/staff-centers'
+                      ? pathname === item.href
                       : pathname.startsWith(item.href);
 
                   return (

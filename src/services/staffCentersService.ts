@@ -1,0 +1,163 @@
+import { supabase } from '@/lib/supabase';
+import type {
+  CenterAssessment,
+  CenterCommittee,
+  LinkedCenterAccount,
+  MasterCenter,
+  StaffCentersSummary,
+} from '@/types/staffCenters';
+
+export async function fetchStaffCentersSummary(): Promise<StaffCentersSummary> {
+  const { data, error } = await supabase.rpc('get_staff_centers_summary_rpc');
+  if (error) throw error;
+  const d = (data || {}) as Record<string, any>;
+  return {
+    totalCenters: Number(d.totalCenters) || 0,
+    activeCenters: Number(d.activeCenters) || 0,
+    terminatedCenters: Number(d.terminatedCenters) || 0,
+    totalCommittees: Number(d.totalCommittees) || 0,
+    trainedCommittees: Number(d.trainedCommittees) || 0,
+    establishmentAssessments: Number(d.establishmentAssessments) || 0,
+    annualAssessments: Number(d.annualAssessments) || 0,
+  };
+}
+
+export async function fetchMasterCentersPage(opts: {
+  page: number;
+  pageSize: number;
+  search?: string;
+  province?: string;
+  statusFilter?: 'all' | 'active' | 'terminated';
+  typeFilter?: string;
+}) {
+  let q = supabase.from('mediation_centers').select('*', { count: 'exact' });
+  const term = (opts.search || '').trim();
+  if (term) {
+    q = q.or(`name.ilike.%${term}%,center_code.ilike.%${term}%,district.ilike.%${term}%,order_no.ilike.%${term}%`);
+  }
+  if (opts.province) q = q.eq('province', opts.province);
+  if (opts.statusFilter === 'active') q = q.or('termination_order_no.is.null,termination_order_no.eq.');
+  if (opts.statusFilter === 'terminated') q = q.not('termination_order_no', 'is', null).neq('termination_order_no', '');
+  if (opts.typeFilter) q = q.ilike('center_type_current', `%${opts.typeFilter}%`);
+
+  const from = (opts.page - 1) * opts.pageSize;
+  const { data, count, error } = await q
+    .order('province', { ascending: true })
+    .order('center_code', { ascending: true })
+    .range(from, from + opts.pageSize - 1);
+
+  if (error) throw error;
+  return { rows: (data as MasterCenter[]) || [], count: count || 0 };
+}
+
+export async function fetchMasterCenterDetail(id: string) {
+  const { data: center, error } = await supabase.from('mediation_centers').select('*').eq('id', id).single();
+  if (error || !center) throw error || new Error('ไม่พบข้อมูลศูนย์');
+
+  const m = center as MasterCenter;
+  const rowkey = m.legacy_rowkey || '__none__';
+
+  const [commRes, assRes, accRes] = await Promise.all([
+    supabase
+      .from('mediation_center_committees')
+      .select('*')
+      .or(`center_id.eq.${m.id},legacy_center_key.eq.${rowkey}`)
+      .order('term_status', { ascending: true })
+      .order('first_name', { ascending: true }),
+    supabase
+      .from('mediation_center_assessments')
+      .select('*')
+      .or(`center_id.eq.${m.id},legacy_center_key.eq.${rowkey},center_code.eq.${m.center_code}`)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('app_user_profiles')
+      .select('id, unit_code, email, status, phone')
+      .or(`center_code.eq.${m.center_code},legacy_center_key.eq.${rowkey}`)
+      .maybeSingle(),
+  ]);
+
+  return {
+    center: m,
+    committees: (commRes.data as CenterCommittee[]) || [],
+    assessments: (assRes.data as CenterAssessment[]) || [],
+    account: (accRes.data as LinkedCenterAccount | null) || null,
+  };
+}
+
+export async function saveMasterCenter(payload: Partial<MasterCenter>, id?: string) {
+  const clean = { ...payload, updated_at: new Date().toISOString() };
+  if (id) {
+    const { data, error } = await supabase.from('mediation_centers').update(clean).eq('id', id).select().single();
+    if (error) throw error;
+    return data as MasterCenter;
+  }
+  const { data, error } = await supabase.from('mediation_centers').insert([clean]).select().single();
+  if (error) throw error;
+  return data as MasterCenter;
+}
+
+export async function saveCommitteeMember(payload: Partial<CenterCommittee>, id?: string) {
+  const clean = { ...payload, updated_at: new Date().toISOString() };
+  if (id) {
+    const { error } = await supabase.from('mediation_center_committees').update(clean).eq('id', id);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase.from('mediation_center_committees').insert([clean]);
+  if (error) throw error;
+}
+
+export async function saveCenterAssessment(payload: Partial<CenterAssessment>, id?: string) {
+  const clean = { ...payload, updated_at: new Date().toISOString() };
+  if (id) {
+    const { error } = await supabase.from('mediation_center_assessments').update(clean).eq('id', id);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase.from('mediation_center_assessments').insert([clean]);
+  if (error) throw error;
+}
+
+export async function fetchAllAssessmentsPage(opts: {
+  page: number;
+  pageSize: number;
+  type: 'establishment' | 'annual';
+  province?: string;
+  grade?: string;
+  search?: string;
+}) {
+  let q = supabase
+    .from('mediation_center_assessments')
+    .select('*', { count: 'exact' })
+    .eq('assessment_type', opts.type);
+
+  if (opts.province) q = q.eq('province', opts.province);
+  if (opts.grade) q = q.eq('grade_tier', opts.grade);
+  const term = (opts.search || '').trim();
+  if (term) q = q.or(`center_name.ilike.%${term}%,center_code.ilike.%${term}%,district.ilike.%${term}%`);
+
+  const from = (opts.page - 1) * opts.pageSize;
+  const { data, count, error } = await q.order('created_at', { ascending: false }).range(from, from + opts.pageSize - 1);
+  if (error) throw error;
+  return { rows: (data as CenterAssessment[]) || [], count: count || 0 };
+}
+
+export async function fetchCommitteesPage(opts: {
+  page: number;
+  pageSize: number;
+  province?: string;
+  trainedOnly?: boolean;
+  search?: string;
+}) {
+  let q = supabase.from('mediation_center_committees').select('*', { count: 'exact' });
+  if (opts.province) q = q.eq('province', opts.province);
+  if (opts.trainedOnly) q = q.or('is_trained_mediator.eq.true,is_trained_center_committee.eq.true');
+  const term = (opts.search || '').trim();
+  if (term) {
+    q = q.or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,certificate_no.ilike.%${term}%,district.ilike.%${term}%`);
+  }
+  const from = (opts.page - 1) * opts.pageSize;
+  const { data, count, error } = await q.order('first_name', { ascending: true }).range(from, from + opts.pageSize - 1);
+  if (error) throw error;
+  return { rows: (data as CenterCommittee[]) || [], count: count || 0 };
+}

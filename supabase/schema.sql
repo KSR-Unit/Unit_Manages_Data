@@ -801,3 +801,38 @@ CREATE POLICY "assessments_staff_all" ON public.mediation_center_assessments FOR
   public.get_my_role() = 'admin'
   OR (public.get_my_role() = 'subadmin' AND public.normalize_province_name(province) = public.get_my_norm_province())
 );
+
+
+CREATE OR REPLACE FUNCTION public.get_staff_centers_summary_rpc()
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'totalCenters', (SELECT count(*) FROM public.mediation_centers),
+    'activeCenters', (
+      SELECT count(*) FROM public.mediation_centers
+      WHERE coalesce(trim(termination_order_no), '') = ''
+    ),
+    'terminatedCenters', (
+      SELECT count(*) FROM public.mediation_centers
+      WHERE coalesce(trim(termination_order_no), '') <> ''
+    ),
+    'totalCommittees', (SELECT count(*) FROM public.mediation_center_committees),
+    'trainedCommittees', (
+      SELECT count(*) FROM public.mediation_center_committees
+      WHERE is_trained_mediator = true OR is_trained_center_committee = true
+    ),
+    'establishmentAssessments', (
+      SELECT count(*) FROM public.mediation_center_assessments
+      WHERE assessment_type = 'establishment'
+    ),
+    'annualAssessments', (
+      SELECT count(*) FROM public.mediation_center_assessments
+      WHERE assessment_type = 'annual'
+    )
+  );
+$$;
+GRANT EXECUTE ON FUNCTION public.get_staff_centers_summary_rpc() TO authenticated;

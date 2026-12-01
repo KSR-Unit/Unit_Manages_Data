@@ -12,8 +12,11 @@ import {
   LogOut,
   Settings,
   ChevronRight,
+  Building2,
+  UserCheck,
+  FileCheck2,
 } from 'lucide-react';
-import { NAV_SECTIONS } from '@/config/navigation';
+import { NAV_SECTIONS, STAFF_NAV_SECTIONS } from '@/config/navigation';
 import type { UserProfile } from '@/types/domain';
 import { formatCenterFullName } from '@/utils/formatters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
@@ -31,6 +34,13 @@ const PRIMARY_TABS = [
   { label: 'กองทุนฯ', href: '/dashboard/justice-fund', icon: HandCoins },
 ];
 
+const STAFF_TABS = [
+  { label: 'ทะเบียนศูนย์', href: '/staff-centers', icon: Building2 },
+  { label: 'คณะทำงาน', href: '/staff-centers/committees', icon: UserCheck },
+  { label: 'ประเมินศูนย์', href: '/staff-centers/assessments', icon: FileCheck2 },
+  { label: 'รายงานผล', href: '/dashboard', icon: LayoutDashboard },
+];
+
 export function MobileBottomNav({
   profile,
   onOpenProfile,
@@ -39,6 +49,9 @@ export function MobileBottomNav({
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const canSeeAdmin = profile.role === 'admin' || profile.role === 'subadmin';
+  const isStaffMode = pathname.startsWith('/staff-centers');
+  const tabs = isStaffMode ? STAFF_TABS : PRIMARY_TABS;
+  const sections = isStaffMode ? STAFF_NAV_SECTIONS : NAV_SECTIONS;
 
   return (
     <>
@@ -47,11 +60,11 @@ export function MobileBottomNav({
         className="bottom-bar z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 pt-1.5">
-          {PRIMARY_TABS.map((tab) => {
+          {tabs.map((tab) => {
             const Icon = tab.icon;
             const active =
-              tab.href === '/dashboard'
-                ? pathname === '/dashboard'
+              tab.href === '/dashboard' || tab.href === '/staff-centers'
+                ? pathname === tab.href
                 : pathname.startsWith(tab.href);
 
             return (
@@ -89,7 +102,18 @@ export function MobileBottomNav({
         closeOnBackdrop
       >
         <div className="space-y-5">
-          {NAV_SECTIONS.map((sec) => {
+          {canSeeAdmin && (
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
+              <Link href="/dashboard" onClick={() => setDrawerOpen(false)} className={`rounded-xl py-2.5 text-center text-xs font-bold ${!isStaffMode ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}>
+                ระบบรายงานผลศูนย์
+              </Link>
+              <Link href="/staff-centers" onClick={() => setDrawerOpen(false)} className={`rounded-xl py-2.5 text-center text-xs font-bold ${isStaffMode ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}>
+                ทะเบียนศูนย์ (เจ้าหน้าที่)
+              </Link>
+            </div>
+          )}
+
+          {sections.map((sec) => {
             const items = sec.items.filter((i) => !i.adminOrSubadminOnly || canSeeAdmin);
             if (items.length === 0) return null;
 
@@ -100,8 +124,8 @@ export function MobileBottomNav({
                   {items.map((item) => {
                     const Icon = item.icon;
                     const active =
-                      item.href === '/dashboard'
-                        ? pathname === '/dashboard'
+                      item.href === '/dashboard' || item.href === '/staff-centers'
+                        ? pathname === item.href
                         : pathname.startsWith(item.href);
 
                     return (

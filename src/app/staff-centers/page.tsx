@@ -1,0 +1,150 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Plus, MapPin, Phone, ChevronRight, Building2, UserCheck, FileCheck2, ShieldOff } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
+import type { MasterCenter, StaffCentersSummary } from '@/types/staffCenters';
+import { fetchMasterCentersPage, fetchStaffCentersSummary, saveMasterCenter } from '@/services/staffCentersService';
+import { CenterFormModal } from '@/components/staff-centers/CenterFormModal';
+import { SearchToolbar } from '@/components/ui/SearchToolbar';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { RlpdLoadingIndicator } from '@/components/ui/RlpdLoadingIndicator';
+import { useFeedback } from '@/components/ui/ToastProvider';
+
+const PAGE_SIZE = 20;
+
+export default function StaffCentersPage() {
+  const { profile } = useAuth();
+  const { toast } = useFeedback();
+
+  const [summary, setSummary] = useState<StaffCentersSummary | null>(null);
+  const [rows, setRows] = useState<MasterCenter[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [page, setPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [province, setProvince] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'terminated'>('all');
+  const [provinces, setProvinces] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    fetchStaffCentersSummary().then(setSummary).catch(() => {});
+    if (profile?.role === 'admin') {
+      supabase
+        .from('app_user_profiles')
+        .select('province')
+        .eq('role', 'subadmin')
+        .not('province', 'is', null)
+        .then(({ data }) => {
+          setProvinces([...new Set((data || []).map((r) => r.province).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th')));
+        });
+    }
+  }, [profile?.role]);
+
+  const loadCenters = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetchMasterCentersPage({ page, pageSize: PAGE_SIZE, search: searchTerm, province, statusFilter });
+      setRows(res.rows);
+      setTotalItems(res.count);
+    } catch (err: unknown) {
+      toast(err instanceof Error ? err.message : 'โหลดทะเบียนศูนย์ไม่สำเร็จ', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, searchTerm, province, statusFilter, toast]);
+
+  useEffect(() => {
+    loadCenters();
+  }, [loadCenters]);
+
+  if (!profile) return null;
+
+  const handleSaveNew = async (payload: Partial<MasterCenter>) => {
+    const saved = await saveMasterCenter(payload);
+    toast('ขึ้นทะเบียนศูนย์ใหม่เรียบร้อยแล้ว');
+    loadCenters();
+    fetchStaffCentersSummary().then(setSummary).catch(() => {});
+    return saved;
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">ทะเบียนศูนย์ไกล่เกลี่ยข้อพิพาท</h1>
+          <p className="text-sm text-slate-600">จัดการขึ้นทะเบียนศูนย์ คำสั่งจัดตั้ง คณะทำงาน และผลตรวจประเมินมาตรฐาน</p>
+        </div>
+        <button type="button" onClick={() => setModalOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          <span>ขึ้นทะเบียนศูนย์ใหม่</span>
+        </button>
+      </div>
+
+      {summary && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center gap-2 text-xs font-bold text-blue-700"><Building2 className="h-4 w-4" aria-hidden="true" /><span>ศูนย์เปิดดำเนินการ</span></div><p className="mt-1.5 text-2xl font-bold text-slate-900">{summary.activeCenters.toLocaleString('th-TH')}</p></div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center gap-2 text-xs font-bold text-emerald-700"><UserCheck className="h-4 w-4" aria-hidden="true" /><span>คณะทำงานทั้งหมด</span></div><p className="mt-1.5 text-2xl font-bold text-slate-900">{summary.totalCommittees.toLocaleString('th-TH')}</p></div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center gap-2 text-xs font-bold text-indigo-700"><FileCheck2 className="h-4 w-4" aria-hidden="true" /><span>ผลประเมินตรวจตั้ง / ประจำปี</span></div><p className="mt-1.5 text-2xl font-bold text-slate-900">{(summary.establishmentAssessments + summary.annualAssessments).toLocaleString('th-TH')}</p></div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center gap-2 text-xs font-bold text-rose-700"><ShieldOff className="h-4 w-4" aria-hidden="true" /><span>ยุบ / ยกเลิกศูนย์</span></div><p className="mt-1.5 text-2xl font-bold text-slate-900">{summary.terminatedCenters.toLocaleString('th-TH')}</p></div>
+        </div>
+      )}
+
+      <SearchToolbar value={searchTerm} onChange={(v) => { setSearchTerm(v); setPage(1); }} placeholder="ค้นหาชื่อศูนย์ รหัสศูนย์ อำเภอ เลขคำสั่ง..." totalCount={totalItems} unitLabel="ศูนย์" />
+
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+        {profile.role === 'admin' && (
+          <select aria-label="กรองจังหวัด" value={province} onChange={(e) => { setProvince(e.target.value); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+            <option value="">ทุกจังหวัด</option>
+            {provinces.map((p) => <option key={p} value={p}>จ.{p}</option>)}
+          </select>
+        )}
+        <select aria-label="กรองสถานะศูนย์" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as any); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+          <option value="all">ทุกสถานะ</option>
+          <option value="active">เปิดดำเนินการ (ยังไม่ยุติ)</option>
+          <option value="terminated">มีคำสั่งยุติ/ยกเลิกแล้ว</option>
+        </select>
+      </div>
+
+      {loading ? (
+        <RlpdLoadingIndicator message="กำลังโหลดทะเบียนศูนย์ไกล่เกลี่ย..." />
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {rows.map((c) => {
+            const terminated = Boolean(c.termination_order_no?.trim());
+            return (
+              <Link key={c.id} href={`/staff-centers/${c.id}`} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-blue-400">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-blue-700">{c.center_code}</span>
+                      <h2 className="text-base font-bold text-slate-900">{c.name}</h2>
+                    </div>
+                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${terminated ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+                      {terminated ? 'ยุติ' : c.status || 'ขึ้นทะเบียนแล้ว'}
+                    </span>
+                  </div>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                    <span>ต.{c.subdistrict || '-'} อ.{c.district || '-'} จ.{c.province}</span>
+                  </p>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1"><Phone className="h-3.5 w-3.5" aria-hidden="true" />{c.phone || '-'}</span>
+                  <span className="inline-flex items-center gap-1 font-bold text-blue-700">จัดการแฟ้มศูนย์ <ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
+      <PaginationBar page={page} totalPages={Math.max(1, Math.ceil(totalItems / PAGE_SIZE))} onChange={setPage} />
+
+      <CenterFormModal open={modalOpen} onClose={() => setModalOpen(false)} editing={null} defaultProvince={profile.role === 'subadmin' ? profile.province || '' : ''} userId={profile.id} onSave={async (p) => { await handleSaveNew(p); }} />
+    </div>
+  );
+}

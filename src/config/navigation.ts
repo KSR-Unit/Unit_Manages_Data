@@ -10,6 +10,9 @@ import {
   BookOpenCheck,
   Award,
   ClipboardCheck,
+  Building2,
+  UserCheck,
+  FileCheck2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -111,6 +114,36 @@ export const NAV_SECTIONS: NavSection[] = [
         href: '/dashboard/assessment',
         icon: Award,
         description: 'ตรวจสอบสิทธิ์เกรด A และประเมินตนเอง 16 ข้อ',
+      },
+    ],
+  },
+];
+
+
+export const STAFF_NAV_SECTIONS: NavSection[] = [
+  {
+    heading: 'งานทะเบียนศูนย์ (เจ้าหน้าที่)',
+    items: [
+      {
+        label: 'ทะเบียนศูนย์ไกล่เกลี่ยฯ',
+        href: '/staff-centers',
+        icon: Building2,
+        adminOrSubadminOnly: true,
+        description: 'ขึ้นทะเบียนศูนย์ใหม่ แก้ไขที่ตั้ง คำสั่งตั้ง/ยุบศูนย์ และออกรหัสเข้าใช้งาน',
+      },
+      {
+        label: 'คณะทำงานบริหารประจำศูนย์',
+        href: '/staff-centers/committees',
+        icon: UserCheck,
+        adminOrSubadminOnly: true,
+        description: 'ค้นหาและตรวจสอบรายชื่อคณะทำงาน วาระ และประวัติการอบรม',
+      },
+      {
+        label: 'ผลตรวจตั้งและประเมินประจำปี',
+        href: '/staff-centers/assessments',
+        icon: FileCheck2,
+        adminOrSubadminOnly: true,
+        description: 'บันทึกผลตรวจประเมินเพื่อตั้งศูนย์ และผลประเมินมาตรฐานประจำปี',
       },
     ],
   },
