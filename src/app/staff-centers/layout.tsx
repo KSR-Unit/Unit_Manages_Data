@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Settings, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { canUserManageRegistry } from '@/types/domain';
 import { DesktopSidebar } from '@/components/layout/DesktopSidebar';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { ProfileSettingsModal } from '@/components/layout/ProfileSettingsModal';
@@ -24,15 +25,15 @@ export default function StaffCentersLayout({ children }: { children: React.React
     return <RlpdLoadingIndicator fullScreen message="กำลังโหลดระบบทะเบียนศูนย์ไกล่เกลี่ย..." />;
   }
 
-  if (profile.role === 'user') {
+  if (!canUserManageRegistry(profile)) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 text-center">
         <div className="max-w-md rounded-3xl border border-rose-200 bg-white p-8 shadow-sm">
           <ShieldAlert className="mx-auto h-12 w-12 text-rose-600" aria-hidden="true" />
-          <h1 className="mt-3 text-lg font-bold text-slate-900">สำหรับเจ้าหน้าที่ส่วนกลางและ สยจ. เท่านั้น</h1>
-          <p className="mt-1 text-sm text-slate-600">บัญชีศูนย์ไกล่เกลี่ยภาคประชาชนสามารถเข้าใช้งานได้ในระบบรายงานผล</p>
-          <Link href="/dashboard" className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
-            กลับสู่ระบบรายงานผล
+          <h1 className="mt-3 text-lg font-bold text-slate-900">เฉพาะกลุ่มงานสนับสนุนศูนย์ฯ และผู้ดูแลระบบเท่านั้น</h1>
+          <p className="mt-1 text-sm text-slate-600">บัญชีของท่านสามารถเข้าใช้งานได้ในระบบติดตามการรายงานผลของศูนย์ไกล่เกลี่ย</p>
+          <Link href={profile.role === 'user' ? '/dashboard' : '/dashboard/tracking'} className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
+            ไปหน้าติดตามการรายงานผล
           </Link>
         </div>
       </div>

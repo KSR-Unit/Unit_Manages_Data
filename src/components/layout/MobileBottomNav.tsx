@@ -17,7 +17,7 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { NAV_SECTIONS, STAFF_NAV_SECTIONS } from '@/config/navigation';
-import type { UserProfile } from '@/types/domain';
+import { canUserManageRegistry, type UserProfile } from '@/types/domain';
 import { formatCenterFullName } from '@/utils/formatters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 
@@ -49,6 +49,7 @@ export function MobileBottomNav({
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const canSeeAdmin = profile.role === 'admin' || profile.role === 'subadmin';
+  const canSeeRegistry = canUserManageRegistry(profile);
   const isStaffMode = pathname.startsWith('/staff-centers');
   const tabs = isStaffMode ? STAFF_TABS : PRIMARY_TABS;
   const sections = isStaffMode ? STAFF_NAV_SECTIONS : NAV_SECTIONS;
@@ -102,7 +103,7 @@ export function MobileBottomNav({
         closeOnBackdrop
       >
         <div className="space-y-5">
-          {canSeeAdmin && (
+          {canSeeRegistry && (
             <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
               <Link href="/dashboard" onClick={() => setDrawerOpen(false)} className={`rounded-xl py-2.5 text-center text-xs font-bold ${!isStaffMode ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}>
                 ระบบรายงานผลศูนย์

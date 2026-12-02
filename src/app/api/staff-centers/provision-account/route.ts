@@ -21,12 +21,18 @@ export async function POST(req: NextRequest) {
 
     const { data: caller } = await admin
       .from('app_user_profiles')
-      .select('role, province')
+      .select('role, province, central_group, can_manage_registry')
       .eq('id', userData.user.id)
       .single();
 
-    if (!caller || (caller.role !== 'admin' && caller.role !== 'subadmin')) {
-      return NextResponse.json({ error: 'ไม่มีสิทธิ์ดำเนินการ' }, { status: 403 });
+    const allowed =
+      caller &&
+      (caller.can_manage_registry === true ||
+        (caller.role === 'admin' && !caller.central_group) ||
+        String(caller.central_group || '').includes('กลุ่มงานสนับสนุนศูนย์'));
+
+    if (!allowed) {
+      return NextResponse.json({ error: 'เฉพาะกลุ่มงานสนับสนุนศูนย์ฯ และผู้ดูแลระบบเท่านั้นที่มีสิทธิ์จัดการทะเบียนศูนย์' }, { status: 403 });
     }
 
     const body = (await req.json()) as { centerId?: string; action?: 'provision' | 'toggle_status'; status?: 'เปิด' | 'ปิด' };

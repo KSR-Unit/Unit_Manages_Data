@@ -51,12 +51,13 @@ export async function POST(req: NextRequest) {
     // 2. ลองอ่านจาก app_user_roles ของ all-ksr-training (กรณีเป็นเจ้าหน้าที่ที่มีบัญชีในโปรเจกต์อบรมอยู่แล้ว)
     const { data: ksrRole } = await trainAdmin
       .from('app_user_roles')
-      .select('role, full_name, province')
-      .eq('user_id', uid)
+      .select('role, full_name, province, department')
+      .ilike('email', email)
       .maybeSingle();
 
-    const isSuper = email.includes('admin') || email.includes('rlpd888');
-    const role = isSuper ? 'admin' : ksrRole?.role === 'admin' ? 'admin' : ksrRole?.province ? 'subadmin' : 'user';
+    const isSuper = email.includes('admin') || email.includes('rlpd888') || ksrRole?.role === 'admin';
+    const isSupportGroup = String(ksrRole?.department || '').includes('กลุ่มงานสนับสนุนศูนย์');
+    const role = isSuper || ksrRole?.department ? 'admin' : ksrRole?.province ? 'subadmin' : 'user';
     const unitCode = role === 'admin' ? `ADM-${uid.slice(0, 4).toUpperCase()}` : `TRN-${uid.slice(0, 6).toUpperCase()}`;
 
     const fallbackRow = {
@@ -67,6 +68,8 @@ export async function POST(req: NextRequest) {
       status: 'เปิด',
       name: ksrRole?.full_name || (isSuper ? 'ผู้ดูแลระบบห้องฝึกอบรม' : email.split('@')[0]),
       province: ksrRole?.province || 'กรุงเทพมหานคร',
+      central_group: ksrRole?.department || null,
+      can_manage_registry: isSuper || isSupportGroup,
     };
 
     const { data: created, error: createErr } = await trainAdmin

@@ -632,7 +632,14 @@ GRANT EXECUTE ON FUNCTION public.get_center_tracking_rpc(INT, INT) TO authentica
 -- ==============================================================================
 ALTER TABLE public.app_user_profiles
   ADD COLUMN IF NOT EXISTS center_code TEXT,
-  ADD COLUMN IF NOT EXISTS legacy_center_key TEXT;
+  ADD COLUMN IF NOT EXISTS legacy_center_key TEXT,
+  ADD COLUMN IF NOT EXISTS central_group TEXT,
+  ADD COLUMN IF NOT EXISTS can_manage_registry BOOLEAN DEFAULT false;
+
+CREATE OR REPLACE FUNCTION public.can_manage_master_registry()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce(can_manage_registry, false) FROM public.app_user_profiles WHERE id = auth.uid();
+$$;
 
 CREATE INDEX IF NOT EXISTS idx_app_user_profiles_center_code ON public.app_user_profiles(center_code);
 
@@ -771,13 +778,9 @@ ALTER TABLE public.mediation_center_committees ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mediation_center_assessments ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "master_centers_staff_all" ON public.mediation_centers;
-CREATE POLICY "master_centers_staff_all" ON public.mediation_centers FOR ALL USING (
-  (SELECT public.get_my_role()) = 'admin'
-  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
-) WITH CHECK (
-  (SELECT public.get_my_role()) = 'admin'
-  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
-);
+CREATE POLICY "master_centers_staff_all" ON public.mediation_centers FOR ALL
+  USING ((SELECT public.can_manage_master_registry()) = true)
+  WITH CHECK ((SELECT public.can_manage_master_registry()) = true);
 
 DROP POLICY IF EXISTS "master_centers_user_self" ON public.mediation_centers;
 CREATE POLICY "master_centers_user_self" ON public.mediation_centers FOR SELECT USING (
@@ -788,22 +791,14 @@ CREATE POLICY "master_centers_user_self" ON public.mediation_centers FOR SELECT 
 );
 
 DROP POLICY IF EXISTS "committees_staff_pdpa" ON public.mediation_center_committees;
-CREATE POLICY "committees_staff_pdpa" ON public.mediation_center_committees FOR ALL USING (
-  (SELECT public.get_my_role()) = 'admin'
-  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
-) WITH CHECK (
-  (SELECT public.get_my_role()) = 'admin'
-  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
-);
+CREATE POLICY "committees_staff_pdpa" ON public.mediation_center_committees FOR ALL
+  USING ((SELECT public.can_manage_master_registry()) = true)
+  WITH CHECK ((SELECT public.can_manage_master_registry()) = true);
 
 DROP POLICY IF EXISTS "assessments_staff_all" ON public.mediation_center_assessments;
-CREATE POLICY "assessments_staff_all" ON public.mediation_center_assessments FOR ALL USING (
-  (SELECT public.get_my_role()) = 'admin'
-  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
-) WITH CHECK (
-  (SELECT public.get_my_role()) = 'admin'
-  OR ((SELECT public.get_my_role()) = 'subadmin' AND public.normalize_province_name(province) = (SELECT public.get_my_norm_province()))
-);
+CREATE POLICY "assessments_staff_all" ON public.mediation_center_assessments FOR ALL
+  USING ((SELECT public.can_manage_master_registry()) = true)
+  WITH CHECK ((SELECT public.can_manage_master_registry()) = true);
 
 
 CREATE OR REPLACE FUNCTION public.get_staff_centers_summary_rpc()

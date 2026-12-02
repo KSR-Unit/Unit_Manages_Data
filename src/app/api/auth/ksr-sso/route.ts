@@ -1,0 +1,121 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { isTrainingEnv } from '@/utils/env';
+
+const KSR_PROD_URL = 'https://kqwrszghsuqgoqxjieqf.supabase.co';
+const KSR_PROD_ANON =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtxd3Jzemdoc3VxZ29xeGppZXFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5Nzk0MDMsImV4cCI6MjA5ODU1NTQwM30.cDkzwBwS_A1BSyneqg2nKlTJYlRvzmztyNU5tmGRkYQ';
+const KSR_TRAIN_URL = 'https://afjhwpukehmlcklvzkfa.supabase.co';
+const KSR_TRAIN_ANON = 'sb_publishable_56om9BD_dHXABuzGG2ZvFQ_SBSWFsIZ';
+
+export async function POST(req: NextRequest) {
+  try {
+    const { ksrAccessToken } = (await req.json()) as { ksrAccessToken?: string };
+    if (!ksrAccessToken) {
+      return NextResponse.json({ error: 'ไม่พบ Token ยืนยันตัวตนจากระบบ All KSR' }, { status: 400 });
+    }
+
+    const training = isTrainingEnv();
+    const ksrUrl = process.env.KSR_SSO_SUPABASE_URL || (training ? KSR_TRAIN_URL : KSR_PROD_URL);
+    const ksrAnon = process.env.KSR_SSO_SUPABASE_ANON_KEY || (training ? KSR_TRAIN_ANON : KSR_PROD_ANON);
+
+    const ksrClient = createClient(ksrUrl, ksrAnon, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: `Bearer ${ksrAccessToken}` } },
+    });
+
+    const { data: ksrAuth, error: authErr } = await ksrClient.auth.getUser(ksrAccessToken);
+    if (authErr || !ksrAuth?.user?.email) {
+      return NextResponse.json({ error: 'เซสชันจากระบบ All KSR หมดอายุ กรุณาเข้าสู่ระบบใหม่' }, { status: 401 });
+    }
+
+    const email = ksrAuth.user.email.toLowerCase();
+    const { data: ksrRole } = await ksrClient
+      .from('app_user_roles')
+      .select('full_name, role, province, department, phone, status')
+      .ilike('email', email)
+      .maybeSingle();
+
+    if (ksrRole?.status === 'suspended' || ksrRole?.status === 'unregistered') {
+      return NextResponse.json({ error: 'บัญชีของท่านในระบบ All KSR ยังไม่อนุมัติหรือถูกระงับ' }, { status: 403 });
+    }
+
+    const isSuperAdmin =
+      ksrRole?.role === 'admin' || email.includes('rlpd888') || email.includes('admin');
+    const department = ksrRole?.department || null;
+    const isSupportGroup = String(department || '').includes('กลุ่มงานสนับสนุนศูนย์');
+    const isProvincial =
+      !isSuperAdmin && (ksrRole?.role === 'provincial_officer' || Boolean(ksrRole?.province && !department));
+
+    const umdRole = isProvincial ? 'subadmin' : 'admin';
+    const canManageRegistry = isSuperAdmin || isSupportGroup;
+
+    const umdAdmin = getSupabaseAdmin();
+    const { data: existingProf } = await umdAdmin
+      .from('app_user_profiles')
+      .select('id, unit_code')
+      .ilike('email', email)
+      .maybeSingle();
+
+    let umdUserId = existingProf?.id;
+    if (!umdUserId) {
+      const { data: linkOnly, error: genUserErr } = await umdAdmin.auth.admin.createUser({
+        email,
+        email_confirm: true,
+      });
+      if (!genUserErr && linkOnly?.user) {
+        umdUserId = linkOnly.user.id;
+      } else {
+        // กรณีมีใน auth.users อยู่แล้วในฐานข้อมูลอบรมที่ใช้ร่วมกัน
+        const { data: listData } = await umdAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+        const matched = listData?.users?.find((u) => u.email?.toLowerCase() === email);
+        if (!matched) throw new Error(genUserErr?.message || 'ไม่สามารถเชื่อมบัญชีเข้าสู่ระบบได้');
+        umdUserId = matched.id;
+      }
+    }
+
+    const unitCode =
+      existingProf?.unit_code ||
+      `KSR-${umdUserId.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+
+    await umdAdmin.from('app_user_profiles').upsert(
+      [
+        {
+          id: umdUserId,
+          unit_code: unitCode,
+          email,
+          role: umdRole,
+          status: 'เปิด',
+          name: ksrRole?.full_name || ksrAuth.user.user_metadata?.full_name || email.split('@')[0],
+          province: isProvincial ? ksrRole?.province || null : ksrRole?.province || 'กรุงเทพมหานคร',
+          phone: ksrRole?.phone || null,
+          central_group: department,
+          can_manage_registry: canManageRegistry,
+          updated_at: new Date().toISOString(),
+        },
+      ],
+      { onConflict: 'id' }
+    );
+
+    const { data: magic, error: linkErr } = await umdAdmin.auth.admin.generateLink({
+      type: 'magiclink',
+      email,
+    });
+
+    if (linkErr || !magic?.properties?.hashed_token) {
+      throw new Error(linkErr?.message || 'สร้างเซสชัน SSO ไม่สำเร็จ');
+    }
+
+    return NextResponse.json({
+      ok: true,
+      tokenHash: magic.properties.hashed_token,
+      canManageRegistry,
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'เชื่อมต่อสิทธิ์ไม่สำเร็จ' },
+      { status: 500 }
+    );
+  }
+}

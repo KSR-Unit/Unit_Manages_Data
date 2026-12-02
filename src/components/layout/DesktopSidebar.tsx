@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogOut, Settings } from 'lucide-react';
 import { NAV_SECTIONS, STAFF_NAV_SECTIONS } from '@/config/navigation';
-import type { UserProfile } from '@/types/domain';
+import { canUserManageRegistry, type UserProfile } from '@/types/domain';
 import { formatCenterFullName } from '@/utils/formatters';
 
 interface DesktopSidebarProps {
@@ -23,6 +23,7 @@ const ROLE_LABELS = {
 export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSidebarProps) {
   const pathname = usePathname();
   const canSeeAdmin = profile.role === 'admin' || profile.role === 'subadmin';
+  const canSeeRegistry = canUserManageRegistry(profile);
   const isStaffMode = pathname.startsWith('/staff-centers');
   const sections = isStaffMode ? STAFF_NAV_SECTIONS : NAV_SECTIONS;
   const badge = ROLE_LABELS[profile.role] || ROLE_LABELS.user;
@@ -41,7 +42,7 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
         </div>
       </div>
 
-      {canSeeAdmin && (
+      {canSeeRegistry && (
         <div className="border-b border-slate-100 px-4 py-3">
           <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
             <Link

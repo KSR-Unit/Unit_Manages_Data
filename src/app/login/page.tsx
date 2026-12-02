@@ -155,9 +155,18 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-slate-500">
-          ใช้รหัสผู้ใช้งานและรหัสผ่านชุดเดียวกับระบบเดิมได้ทันทีโดยไม่ต้องลงทะเบียนใหม่
-        </p>
+        <div className="mt-5 space-y-2 text-center text-xs text-slate-500">
+          <p>สำหรับศูนย์ไกล่เกลี่ยฯ: ใช้รหัสศูนย์ (เช่น U-0003) และรหัสผ่านเดิมเข้าใช้งานได้ทันที</p>
+          <p>
+            สำหรับเจ้าหน้าที่ กสร. / สยจ.: เข้าใช้งานผ่าน{' '}
+            <a
+              href="https://all-ksr.vercel.app"
+              className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-800"
+            >
+              พอร์ทัลระบบบริหารงาน กสร. (All KSR)
+            </a>
+          </p>
+        </div>
       </div>
     </main>
   );

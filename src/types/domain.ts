@@ -12,6 +12,16 @@ export interface UserProfile {
   subdistrict: string | null;
   phone: string | null;
   chairman_national_id?: string | null;
+  central_group?: string | null;
+  can_manage_registry?: boolean;
+}
+
+export function canUserManageRegistry(profile: UserProfile | null | undefined): boolean {
+  if (!profile) return false;
+  if (profile.can_manage_registry === true) return true;
+  if (profile.role === 'admin' && !profile.central_group) return true;
+  if ((profile.central_group || '').includes('กลุ่มงานสนับสนุนศูนย์')) return true;
+  return false;
 }
 
 export interface DashboardSummary {
