@@ -65,6 +65,22 @@ export async function performUmdSignIn(
     }
   }
 
+  if (error && rawId.includes('@')) {
+    const ksrRes = await fetch('/api/auth/ksr-sso', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: rawId, password }),
+    });
+    const ksrJson = await ksrRes.json();
+    if (ksrRes.ok && ksrJson.tokenHash) {
+      const { error: otpErr } = await supabase.auth.verifyOtp({
+        token_hash: ksrJson.tokenHash,
+        type: 'email',
+      });
+      if (!otpErr) return { ok: true };
+    }
+  }
+
   if (error) return { ok: false, error: 'รหัสผู้ใช้งาน อีเมล หรือรหัสผ่านไม่ถูกต้อง' };
   return { ok: true };
 }
