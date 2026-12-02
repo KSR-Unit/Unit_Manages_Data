@@ -3,6 +3,7 @@ import { Kanit } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { FeedbackProvider } from '@/components/ui/ToastProvider';
+import { TrainingModeBanner } from '@/components/layout/TrainingModeBanner';
 
 const kanit = Kanit({
   subsets: ['thai', 'latin'],
@@ -36,6 +37,7 @@ export default function RootLayout({
   return (
     <html lang="th">
       <body className={`${kanit.className} min-h-dvh antialiased`}>
+        <TrainingModeBanner />
         <AuthProvider>
           <FeedbackProvider>{children}</FeedbackProvider>
         </AuthProvider>

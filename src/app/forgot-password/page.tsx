@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, KeyRound, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
+  const isTraining = process.env.NEXT_PUBLIC_APP_ENV === 'training';
   const [username, setUsername] = useState('');
   const [nationalId, setNationalId] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -58,7 +59,9 @@ export default function ForgotPasswordPage() {
           </div>
           <div>
             <h1 className="text-lg font-bold text-slate-900">ตั้งรหัสผ่านใหม่</h1>
-            <p className="text-xs text-slate-600">ยืนยันด้วยเลขบัตรประชาชนประธานศูนย์ไกล่เกลี่ย</p>
+            <p className="text-xs text-slate-600">
+              {isTraining ? 'ยืนยันด้วยรหัส PIN ห้องอบรมจากวิทยากร หรือเบอร์โทรศัพท์' : 'ยืนยันด้วยเลขบัตรประชาชนประธานศูนย์ไกล่เกลี่ย'}
+            </p>
           </div>
         </div>
 
@@ -104,7 +107,8 @@ export default function ForgotPasswordPage() {
 
             <div className="space-y-1">
               <label htmlFor="reset-nid" className="block text-sm font-semibold text-slate-800">
-                เลขบัตรประชาชนประธานศูนย์ (13 หลัก) <span className="text-red-600" aria-hidden="true">*</span>
+                {isTraining ? 'รหัส PIN ห้องอบรม หรือ เบอร์โทรศัพท์' : 'เลขบัตรประชาชนประธานศูนย์ (13 หลัก)'}{' '}
+                <span className="text-red-600" aria-hidden="true">*</span>
               </label>
               <input
                 id="reset-nid"
@@ -115,7 +119,7 @@ export default function ForgotPasswordPage() {
                 maxLength={17}
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
-                placeholder="กรอกตัวเลข 13 หลัก"
+                placeholder={isTraining ? 'เช่น 2570 หรือเบอร์โทรศัพท์' : 'กรอกตัวเลข 13 หลัก'}
                 className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
               />
             </div>

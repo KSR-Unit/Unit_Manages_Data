@@ -4,11 +4,11 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff, Loader2, AlertCircle, LogIn } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { performUmdSignIn } from '@/utils/authLogin';
 
 export default function LoginPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, signOut } = useAuth();
   const router = useRouter();
 
   const [identifier, setIdentifier] = useState('');
@@ -20,13 +20,13 @@ export default function LoginPage() {
   useEffect(() => {
     if (!loading && user && profile) {
       if (profile.status === 'ปิด') {
-        supabase.auth.signOut();
+        signOut();
         setErrorMsg('บัญชีศูนย์นี้ถูกปิดการใช้งาน กรุณาติดต่อเจ้าหน้าที่ สยจ. จังหวัด');
       } else {
         router.replace('/dashboard');
       }
     }
-  }, [user, profile, loading, router]);
+  }, [user, profile, loading, signOut, router]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -34,38 +34,9 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      let loginEmail = identifier.trim();
-      const res = await fetch('/api/auth/resolve-user', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: loginEmail }),
-      });
-
-      const resolved = await res.json();
-      if (!res.ok) {
-        setErrorMsg(resolved.error || 'ไม่พบรหัสผู้ใช้งานนี้ในระบบ');
-        setSubmitting(false);
-        return;
-      }
-
-      if (resolved.status === 'ปิด') {
-        setErrorMsg('บัญชีของคุณถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ');
-        setSubmitting(false);
-        return;
-      }
-
-      loginEmail = resolved.email;
-
-      const { error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password,
-      });
-
-      if (error) {
-        setErrorMsg('รหัสผู้ใช้งาน อีเมล หรือรหัสผ่านไม่ถูกต้อง');
-      } else {
-        router.replace('/dashboard');
-      }
+      const result = await performUmdSignIn(identifier, password);
+      if (!result.ok) setErrorMsg(result.error);
+      else router.replace('/dashboard');
     } catch {
       setErrorMsg('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
     } finally {

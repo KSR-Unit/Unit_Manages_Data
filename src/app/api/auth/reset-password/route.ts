@@ -11,33 +11,46 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' }, { status: 400 });
     }
 
+    const isTraining = process.env.NEXT_PUBLIC_APP_ENV === 'training';
+    const classroomPin = process.env.TRAINING_CLASSROOM_PIN || '2570';
     const cleanUser = String(username).trim();
-    const cleanId = String(chairmanNationalId).trim().replace(/\D/g, '');
+    const cleanSecret = String(chairmanNationalId).trim().replace(/\D/g, '');
     const sbAdmin = getSupabaseAdmin();
 
     let query = sbAdmin
       .from('app_user_profiles')
-      .select('id, email, chairman_national_id, status')
+      .select('id, email, chairman_national_id, phone, status')
       .eq('status', 'เปิด');
 
-    query = cleanUser.includes('@')
-      ? query.ilike('email', cleanUser)
-      : query.ilike('unit_code', cleanUser);
+    query = cleanUser.toUpperCase() === 'ADMIN'
+      ? query.eq('role', 'admin')
+      : cleanUser.includes('@')
+        ? query.ilike('email', cleanUser)
+        : query.ilike('unit_code', cleanUser);
 
     const { data: profile, error } = await query.maybeSingle();
     if (error || !profile) {
       return NextResponse.json({ error: 'ไม่พบบัญชีผู้ใช้งานนี้ หรือบัญชีถูกระงับ' }, { status: 404 });
     }
 
-    const dbId = (profile.chairman_national_id || '').replace(/\D/g, '');
-    if (!dbId) {
-      return NextResponse.json(
-        { error: 'ศูนย์นี้ยังไม่ได้บันทึกเลขบัตรประชาชนประธานศูนย์ กรุณาติดต่อเจ้าหน้าที่ สยจ. จังหวัด' },
-        { status: 400 }
-      );
-    }
-    if (dbId !== cleanId) {
-      return NextResponse.json({ error: 'เลขบัตรประชาชนประธานศูนย์ไม่ถูกต้อง' }, { status: 400 });
+    if (isTraining) {
+      const dbPhone = (profile.phone || '').replace(/\D/g, '');
+      const validPin = String(chairmanNationalId).trim() === classroomPin;
+      const validPhone = Boolean(dbPhone && dbPhone === cleanSecret);
+      if (!validPin && !validPhone) {
+        return NextResponse.json({ error: 'รหัส PIN ห้องอบรม หรือเบอร์โทรศัพท์ไม่ถูกต้อง' }, { status: 400 });
+      }
+    } else {
+      const dbId = (profile.chairman_national_id || '').replace(/\D/g, '');
+      if (!dbId) {
+        return NextResponse.json(
+          { error: 'ศูนย์นี้ยังไม่ได้บันทึกเลขบัตรประชาชนประธานศูนย์ กรุณาติดต่อเจ้าหน้าที่ สยจ. จังหวัด' },
+          { status: 400 }
+        );
+      }
+      if (dbId !== cleanSecret) {
+        return NextResponse.json({ error: 'เลขบัตรประชาชนประธานศูนย์ไม่ถูกต้อง' }, { status: 400 });
+      }
     }
 
     const { error: resetErr } = await sbAdmin.auth.admin.updateUserById(profile.id, {
