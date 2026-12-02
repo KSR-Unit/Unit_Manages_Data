@@ -49,11 +49,11 @@ export default function LoginPage() {
       <div className="mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
         <div className="mb-6 flex items-center gap-3.5">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-            <img src="/logo-rlpd.png" alt="ตราสัญลักษณ์กรมคุ้มครองสิทธิและเสรีภาพ" className="h-full w-full object-contain" />
+            <img src="/logo-center.png" alt="ตราสัญลักษณ์ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน" className="h-full w-full object-contain" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">เข้าสู่ระบบศูนย์ไกล่เกลี่ยฯ</h1>
-            <p className="text-sm text-slate-600">กรมคุ้มครองสิทธิและเสรีภาพ กระทรวงยุติธรรม</p>
+            <h1 className="text-lg font-bold text-slate-900">ระบบรายงานผลการดำเนินงาน</h1>
+            <p className="text-xs text-slate-600">ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน</p>
           </div>
         </div>
 

@@ -45,8 +45,8 @@ export function RlpdLoadingIndicator({
           }`}
         >
           <img
-            src="/logo-rlpd.png"
-            alt="ตราสัญลักษณ์กรมคุ้มครองสิทธิและเสรีภาพ"
+            src="/logo-center.png"
+            alt="ตราสัญลักษณ์ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน"
             className="h-full w-full object-contain drop-shadow-md animate-pulse"
           />
         </div>

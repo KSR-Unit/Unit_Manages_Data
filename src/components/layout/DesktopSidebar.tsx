@@ -32,13 +32,19 @@ export function DesktopSidebar({ profile, onOpenProfile, onSignOut }: DesktopSid
     <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
       <div className="flex h-18 items-center gap-3 border-b border-slate-100 px-5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
-          <img src="/logo-rlpd.png" alt="กรมคุ้มครองสิทธิและเสรีภาพ" className="h-full w-full object-contain" />
+          <img
+            src={isStaffMode ? '/logo-rlpd.png' : '/logo-center.png'}
+            alt={isStaffMode ? 'กรมคุ้มครองสิทธิและเสรีภาพ' : 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน'}
+            className="h-full w-full object-contain"
+          />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-base font-bold text-slate-900">
-            {isStaffMode ? 'ทะเบียนศูนย์ (เจ้าหน้าที่)' : 'ระบบศูนย์ไกล่เกลี่ยฯ'}
+          <p className="truncate text-sm font-bold text-slate-900">
+            {isStaffMode ? 'ทะเบียนศูนย์ (เจ้าหน้าที่)' : 'ระบบรายงานผลการดำเนินงาน'}
           </p>
-          <p className="truncate text-xs text-slate-500">กรมคุ้มครองสิทธิและเสรีภาพ</p>
+          <p className="truncate text-xs text-slate-500">
+            {isStaffMode ? 'กรมคุ้มครองสิทธิและเสรีภาพ' : 'ศูนย์ไกล่เกลี่ยข้อพิพาทภาคประชาชน'}
+          </p>
         </div>
       </div>
 
