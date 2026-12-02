@@ -104,7 +104,7 @@ export default function LoginPage() {
                 ลืมรหัสผ่าน?
               </Link>
             </div>
-            <div className="relative w-full">
+            <div className="flex w-full items-center rounded-xl border border-slate-300 bg-white focus-within:border-blue-600">
               <input
                 id="current-password"
                 name="password"
@@ -118,14 +118,14 @@ export default function LoginPage() {
                   setPassword(e.target.value);
                   if (errorMsg) setErrorMsg('');
                 }}
-                className="w-full rounded-xl border border-slate-300 bg-white py-3 pr-12 pl-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent py-3 pr-2 pl-4 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               <button
                 type="button"
                 aria-pressed={showPassword}
                 aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                 onClick={() => setShowPassword((v) => !v)}
-                className="icon-button absolute top-1/2 right-1.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                className="mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
               >
                 {showPassword ? (
                   <EyeOff className="h-5 w-5" aria-hidden="true" />
