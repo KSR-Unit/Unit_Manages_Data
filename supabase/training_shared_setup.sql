@@ -907,7 +907,8 @@ INSERT INTO public.app_user_profiles (id, unit_code, email, role, status, name, 
 SELECT
   u.id,
   CASE
-    WHEN u.email ILIKE '%admin%' OR u.email ILIKE '%rlpd888%' THEN 'ADMIN'
+    WHEN lower(u.email) = 'admin@rlpd.go.th' THEN 'ADMIN'
+    WHEN u.email ILIKE '%admin%' OR u.email ILIKE '%rlpd888%' THEN 'ADM-' || upper(substr(replace(u.id::text, '-', ''), 1, 6))
     ELSE 'TRN-' || upper(substr(replace(u.id::text, '-', ''), 1, 6))
   END,
   u.email,
@@ -920,6 +921,6 @@ SELECT
   'กรุงเทพมหานคร'
 FROM auth.users u
 WHERE u.email IS NOT NULL
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 NOTIFY pgrst, 'reload schema';
