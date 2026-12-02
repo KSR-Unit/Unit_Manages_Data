@@ -22,16 +22,22 @@ export async function POST(req: NextRequest) {
     const ksrAnon = process.env.KSR_SSO_SUPABASE_ANON_KEY || (training ? KSR_TRAIN_ANON : KSR_PROD_ANON);
 
     let tokenToUse = ksrAccessToken;
+    let verifiedEmail = '';
+    let verifiedMetaName = '';
+
     if (!tokenToUse && directEmail && directPassword) {
       const ksrLogin = createClient(ksrUrl, ksrAnon, { auth: { persistSession: false } });
       const { data: signData, error: signErr } = await ksrLogin.auth.signInWithPassword({
         email: directEmail.trim(),
         password: directPassword,
       });
-      if (signErr || !signData.session?.access_token) {
+      if (signErr || !signData.session?.access_token || !signData.user?.email) {
+        console.error('[ksr-sso] direct signInWithPassword failed:', signErr?.message);
         return NextResponse.json({ error: 'รหัสผู้ใช้งาน อีเมล หรือรหัสผ่านไม่ถูกต้อง' }, { status: 401 });
       }
       tokenToUse = signData.session.access_token;
+      verifiedEmail = signData.user.email.toLowerCase();
+      verifiedMetaName = signData.user.user_metadata?.full_name || '';
     }
 
     if (!tokenToUse) {
@@ -43,12 +49,17 @@ export async function POST(req: NextRequest) {
       global: { headers: { Authorization: `Bearer ${tokenToUse}` } },
     });
 
-    const { data: ksrAuth, error: authErr } = await ksrClient.auth.getUser(tokenToUse);
-    if (authErr || !ksrAuth?.user?.email) {
-      return NextResponse.json({ error: 'เซสชันจากระบบ All KSR หมดอายุ กรุณาเข้าสู่ระบบใหม่' }, { status: 401 });
+    if (!verifiedEmail) {
+      const { data: ksrAuth, error: authErr } = await ksrClient.auth.getUser(tokenToUse);
+      if (authErr || !ksrAuth?.user?.email) {
+        console.error('[ksr-sso] getUser failed:', authErr?.message);
+        return NextResponse.json({ error: 'เซสชันจากระบบ All KSR หมดอายุ กรุณาเข้าสู่ระบบใหม่' }, { status: 401 });
+      }
+      verifiedEmail = ksrAuth.user.email.toLowerCase();
+      verifiedMetaName = ksrAuth.user.user_metadata?.full_name || '';
     }
 
-    const email = ksrAuth.user.email.toLowerCase();
+    const email = verifiedEmail;
     const { data: ksrRole } = await ksrClient
       .from('app_user_roles')
       .select('full_name, role, province, department, phone, status')
@@ -105,7 +116,7 @@ export async function POST(req: NextRequest) {
           email,
           role: umdRole,
           status: 'เปิด',
-          name: ksrRole?.full_name || ksrAuth.user.user_metadata?.full_name || email.split('@')[0],
+          name: ksrRole?.full_name || verifiedMetaName || email.split('@')[0],
           province: isProvincial ? ksrRole?.province || null : ksrRole?.province || 'กรุงเทพมหานคร',
           phone: ksrRole?.phone || null,
           central_group: department,
