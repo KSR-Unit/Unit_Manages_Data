@@ -11,21 +11,39 @@ const KSR_TRAIN_ANON = 'sb_publishable_56om9BD_dHXABuzGG2ZvFQ_SBSWFsIZ';
 
 export async function POST(req: NextRequest) {
   try {
-    const { ksrAccessToken } = (await req.json()) as { ksrAccessToken?: string };
-    if (!ksrAccessToken) {
-      return NextResponse.json({ error: 'ไม่พบ Token ยืนยันตัวตนจากระบบ All KSR' }, { status: 400 });
-    }
+    const { ksrAccessToken, email: directEmail, password: directPassword } = (await req.json()) as {
+      ksrAccessToken?: string;
+      email?: string;
+      password?: string;
+    };
 
     const training = isTrainingEnv();
     const ksrUrl = process.env.KSR_SSO_SUPABASE_URL || (training ? KSR_TRAIN_URL : KSR_PROD_URL);
     const ksrAnon = process.env.KSR_SSO_SUPABASE_ANON_KEY || (training ? KSR_TRAIN_ANON : KSR_PROD_ANON);
 
+    let tokenToUse = ksrAccessToken;
+    if (!tokenToUse && directEmail && directPassword) {
+      const ksrLogin = createClient(ksrUrl, ksrAnon, { auth: { persistSession: false } });
+      const { data: signData, error: signErr } = await ksrLogin.auth.signInWithPassword({
+        email: directEmail.trim(),
+        password: directPassword,
+      });
+      if (signErr || !signData.session?.access_token) {
+        return NextResponse.json({ error: 'รหัสผู้ใช้งาน อีเมล หรือรหัสผ่านไม่ถูกต้อง' }, { status: 401 });
+      }
+      tokenToUse = signData.session.access_token;
+    }
+
+    if (!tokenToUse) {
+      return NextResponse.json({ error: 'ไม่พบ Token ยืนยันตัวตนจากระบบ All KSR' }, { status: 400 });
+    }
+
     const ksrClient = createClient(ksrUrl, ksrAnon, {
       auth: { persistSession: false },
-      global: { headers: { Authorization: `Bearer ${ksrAccessToken}` } },
+      global: { headers: { Authorization: `Bearer ${tokenToUse}` } },
     });
 
-    const { data: ksrAuth, error: authErr } = await ksrClient.auth.getUser(ksrAccessToken);
+    const { data: ksrAuth, error: authErr } = await ksrClient.auth.getUser(tokenToUse);
     if (authErr || !ksrAuth?.user?.email) {
       return NextResponse.json({ error: 'เซสชันจากระบบ All KSR หมดอายุ กรุณาเข้าสู่ระบบใหม่' }, { status: 401 });
     }

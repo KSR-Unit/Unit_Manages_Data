@@ -32,6 +32,21 @@ export async function performUmdSignIn(
       return { ok: false, error: syncJson.error || 'ไม่พบรหัสผู้ใช้งาน หรือรหัสผ่านไม่ถูกต้อง' };
     }
     loginEmail = syncJson.email;
+  } else if (rawId.includes('@')) {
+    const ksrRes = await fetch('/api/auth/ksr-sso', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: rawId, password }),
+    });
+    const ksrJson = await ksrRes.json();
+    if (ksrRes.ok && ksrJson.tokenHash) {
+      const { error: otpErr } = await supabase.auth.verifyOtp({
+        token_hash: ksrJson.tokenHash,
+        type: 'email',
+      });
+      if (!otpErr) return { ok: true };
+    }
+    return { ok: false, error: ksrJson.error || 'รหัสผู้ใช้งาน อีเมล หรือรหัสผ่านไม่ถูกต้อง' };
   } else {
     const resolved = await res.json();
     return { ok: false, error: resolved.error || 'ไม่พบรหัสผู้ใช้งานนี้ในระบบ' };
