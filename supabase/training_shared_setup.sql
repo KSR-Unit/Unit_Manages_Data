@@ -898,8 +898,8 @@ DROP POLICY IF EXISTS "all_ksr_training_read_assessments" ON public.mediation_ce
 CREATE POLICY "all_ksr_training_read_assessments" ON public.mediation_center_assessments FOR SELECT USING (auth.uid() IS NOT NULL);
 
 -- ตั้งค่าเริ่มต้นประเมินศูนย์ต้นแบบ
-INSERT INTO public.mediation_award_settings (id, is_open, target_year)
-VALUES (1, true, '2569')
+INSERT INTO public.mediation_award_settings (id, target_year)
+VALUES (1, '2569')
 ON CONFLICT (id) DO NOTHING;
 
 -- สร้างโปรไฟล์ UMD ให้อัตโนมัติสำหรับผู้ใช้ที่มีอยู่ในโปรเจกต์อบรม (เช่น admin จาก all-ksr-training)
