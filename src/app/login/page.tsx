@@ -104,7 +104,7 @@ export default function LoginPage() {
                 ลืมรหัสผ่าน?
               </Link>
             </div>
-            <div className="relative flex items-center">
+            <div className="relative w-full">
               <input
                 id="current-password"
                 name="password"
@@ -125,7 +125,7 @@ export default function LoginPage() {
                 aria-pressed={showPassword}
                 aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                 onClick={() => setShowPassword((v) => !v)}
-                className="icon-button absolute right-2 flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                className="icon-button absolute top-1/2 right-1.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
               >
                 {showPassword ? (
                   <EyeOff className="h-5 w-5" aria-hidden="true" />
@@ -155,18 +155,9 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-5 space-y-2 text-center text-xs text-slate-500">
-          <p>สำหรับศูนย์ไกล่เกลี่ยฯ: ใช้รหัสศูนย์ (เช่น U-0003) และรหัสผ่านเดิมเข้าใช้งานได้ทันที</p>
-          <p>
-            สำหรับเจ้าหน้าที่ กสร. / สยจ.: เข้าใช้งานผ่าน{' '}
-            <a
-              href="https://all-ksr.vercel.app"
-              className="font-bold text-blue-700 underline underline-offset-2 hover:text-blue-800"
-            >
-              พอร์ทัลระบบบริหารงาน กสร. (All KSR)
-            </a>
-          </p>
-        </div>
+        <p className="mt-5 text-center text-xs text-slate-500">
+          ใช้รหัสศูนย์ (เช่น U-0003) และรหัสผ่านเดิมในการเข้าใช้งาน
+        </p>
       </div>
     </main>
   );
