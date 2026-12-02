@@ -3,9 +3,10 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, KeyRound, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { isTrainingEnv } from '@/utils/env';
 
 export default function ForgotPasswordPage() {
-  const isTraining = process.env.NEXT_PUBLIC_APP_ENV === 'training';
+  const isTraining = isTrainingEnv();
   const [username, setUsername] = useState('');
   const [nationalId, setNationalId] = useState('');
   const [newPassword, setNewPassword] = useState('');

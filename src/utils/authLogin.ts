@@ -1,11 +1,12 @@
 import { supabase } from '@/lib/supabase';
+import { isTrainingEnv } from '@/utils/env';
 
 export async function performUmdSignIn(
   identifier: string,
   password: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const rawId = identifier.trim();
-  const isTraining = process.env.NEXT_PUBLIC_APP_ENV === 'training';
+  const isTraining = isTrainingEnv();
   let loginEmail = '';
 
   const res = await fetch('/api/auth/resolve-user', {

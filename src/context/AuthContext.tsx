@@ -4,10 +4,12 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { UserProfile } from '@/types/domain';
+import { isTrainingEnv } from '@/utils/env';
 
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
+  profileError: string | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -16,6 +18,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   profile: null,
+  profileError: null,
   loading: true,
   refreshProfile: async () => {},
   signOut: async () => {},
@@ -24,9 +27,11 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadProfile = useCallback(async (uid: string) => {
+  const loadProfile = useCallback(async (uid: string, accessToken?: string) => {
+    setProfileError(null);
     const { data, error } = await supabase
       .from('app_user_profiles')
       .select('*')
@@ -35,14 +40,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!error && data) {
       setProfile(data as UserProfile);
-    } else {
-      setProfile(null);
+      return;
     }
+
+    if (error && error.code === 'PGRST205') {
+      setProfile(null);
+      setProfileError('ยังไม่ได้สร้างตารางของระบบ UMD ในฐานข้อมูลฝึกอบรมนี้ กรุณารันไฟล์ SQL ตั้งค่าครั้งแรก');
+      return;
+    }
+
+    if (isTrainingEnv() && accessToken) {
+      try {
+        const res = await fetch('/api/auth/ensure-training-profile', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const json = await res.json();
+        if (res.ok && json.profile) {
+          setProfile(json.profile as UserProfile);
+          return;
+        }
+        setProfileError(json.error || 'ยังไม่พบข้อมูลโปรไฟล์ในฐานข้อมูลฝึกอบรม');
+      } catch {
+        setProfileError('ไม่สามารถซิงก์โปรไฟล์ห้องฝึกอบรมได้');
+      }
+      setProfile(null);
+      return;
+    }
+
+    setProfile(null);
+    setProfileError(error?.message || 'ไม่พบข้อมูลโปรไฟล์ผู้ใช้งานในระบบ');
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (user?.id) await loadProfile(user.id);
-  }, [user, loadProfile]);
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user) {
+      await loadProfile(data.session.user.id, data.session.access_token);
+    }
+  }, [loadProfile]);
 
   useEffect(() => {
     let active = true;
@@ -52,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser) {
-        await loadProfile(currentUser.id);
+        await loadProfile(currentUser.id, session?.access_token);
       }
       if (active) setLoading(false);
     });
@@ -64,9 +99,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser) {
-        await loadProfile(currentUser.id);
+        await loadProfile(currentUser.id, session?.access_token);
       } else {
         setProfile(null);
+        setProfileError(null);
       }
       if (active) setLoading(false);
     });
@@ -81,10 +117,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
+    setProfileError(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, refreshProfile, signOut }}>
+    <AuthContext.Provider value={{ user, profile, profileError, loading, refreshProfile, signOut }}>
       {children}
     </AuthContext.Provider>
   );

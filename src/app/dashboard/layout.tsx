@@ -15,7 +15,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, profile, loading, refreshProfile, signOut } = useAuth();
+  const { user, profile, profileError, loading, refreshProfile, signOut } = useAuth();
   const router = useRouter();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [inIframe, setInIframe] = useState(false);
@@ -34,14 +34,29 @@ export default function DashboardLayout({
     }
   }, [user, loading, router]);
 
-  if (loading || !user || !profile) {
-    return <RlpdLoadingIndicator fullScreen message="กำลังโหลดข้อมูลศูนย์ไกล่เกลี่ย..." />;
-  }
-
   const handleSignOut = async () => {
     await signOut();
     router.replace('/login');
   };
+
+  if (loading || !user) {
+    return <RlpdLoadingIndicator fullScreen message="กำลังโหลดข้อมูลศูนย์ไกล่เกลี่ย..." />;
+  }
+
+  if (!profile) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 text-center">
+        <div className="max-w-md space-y-4 rounded-3xl border border-amber-200 bg-white p-7 shadow-sm">
+          <h1 className="text-lg font-bold text-slate-900">เตรียมความพร้อมบัญชีผู้ใช้งาน</h1>
+          <p className="text-sm text-slate-600">{profileError || 'ยังไม่พบข้อมูลโปรไฟล์ในฐานข้อมูลนี้'}</p>
+          <div className="flex justify-center gap-2.5">
+            <button type="button" onClick={refreshProfile} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white">ลองโหลดอีกครั้ง</button>
+            <button type="button" onClick={handleSignOut} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">ออกจากระบบ</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh bg-slate-50 text-slate-900">

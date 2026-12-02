@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { isTrainingEnv } from '@/utils/env';
 
 export async function POST(request: Request) {
   try {
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' }, { status: 400 });
     }
 
-    const isTraining = process.env.NEXT_PUBLIC_APP_ENV === 'training';
+    const isTraining = isTrainingEnv();
     const classroomPin = process.env.TRAINING_CLASSROOM_PIN || '2570';
     const cleanUser = String(username).trim();
     const cleanSecret = String(chairmanNationalId).trim().replace(/\D/g, '');

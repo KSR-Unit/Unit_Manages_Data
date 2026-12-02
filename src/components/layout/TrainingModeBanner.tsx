@@ -1,10 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { GraduationCap } from 'lucide-react';
+import { isTrainingEnv } from '@/utils/env';
 
 export function TrainingModeBanner() {
-  if (process.env.NEXT_PUBLIC_APP_ENV !== 'training') return null;
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    setShow(isTrainingEnv());
+  }, []);
+
+  if (!show) return null;
 
   return (
     <div

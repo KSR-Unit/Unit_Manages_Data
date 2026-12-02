@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { isTrainingEnv } from '@/utils/env';
 
 export async function POST(req: NextRequest) {
-  if (process.env.NEXT_PUBLIC_APP_ENV !== 'training') {
+  if (!isTrainingEnv()) {
     return NextResponse.json({ error: 'เปิดใช้เฉพาะโหมดฝึกอบรมเท่านั้น' }, { status: 403 });
   }
 
