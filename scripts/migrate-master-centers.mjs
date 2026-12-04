@@ -33,7 +33,9 @@ const REGION_MAP = {
 const b64url = (input) => Buffer.from(input).toString('base64url');
 
 async function getGoogleAccessToken() {
-  const sa = JSON.parse(fs.readFileSync(CRED_PATH, 'utf8'));
+  const sa = process.env.GOOGLE_SERVICE_ACCOUNT_JSON
+    ? JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON)
+    : JSON.parse(fs.readFileSync(CRED_PATH, 'utf8'));
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const payload = b64url(JSON.stringify({
