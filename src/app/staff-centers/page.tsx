@@ -29,6 +29,7 @@ export default function StaffCentersPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'terminated'>('all');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [syncingMsg, setSyncingMsg] = useState<string | null>(null);
 
   useEffect(() => {
     fetchStaffCentersSummary().then(setSummary).catch(() => {});
@@ -73,36 +74,48 @@ export default function StaffCentersPage() {
             <>
             <button
               type="button"
+              disabled={Boolean(syncingMsg)}
               onClick={async () => {
-                const { data: { session } } = await supabase.auth.getSession();
-                const res = await fetch('/api/staff-centers/sync-sheets', {
-                  method: 'POST',
-                  headers: { Authorization: `Bearer ${session?.access_token || ''}` },
-                });
-                const json = await res.json();
-                if (!res.ok) toast(json.error || 'ซิงค์ไม่สำเร็จ', 'error');
-                else toast(json.message || 'ส่งคำสั่งซิงค์ข้อมูลเรียบร้อยแล้ว');
+                setSyncingMsg('กำลังส่งคำสั่งซิงค์ข้อมูลจาก Google Sheets...');
+                try {
+                  const { data: { session } } = await supabase.auth.getSession();
+                  const res = await fetch('/api/staff-centers/sync-sheets', {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+                  });
+                  const json = await res.json();
+                  if (!res.ok) toast(json.error || 'ซิงค์ไม่สำเร็จ', 'error');
+                  else toast(json.message || 'ส่งคำสั่งซิงค์ข้อมูลเรียบร้อยแล้ว');
+                } finally {
+                  setSyncingMsg(null);
+                }
               }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50 disabled:opacity-60"
             >
-              <RefreshCw className="h-4 w-4 text-blue-600" aria-hidden="true" />
+              <RefreshCw className={`h-4 w-4 text-blue-600 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>ซิงค์ข้อมูลจาก Google Sheets</span>
             </button>
             <button
               type="button"
+              disabled={Boolean(syncingMsg)}
               onClick={async () => {
-                const { data: { session } } = await supabase.auth.getSession();
-                const res = await fetch('/api/staff-centers/sync-training', {
-                  method: 'POST',
-                  headers: { Authorization: `Bearer ${session?.access_token || ''}` },
-                });
-                const json = await res.json();
-                if (!res.ok) toast(json.error || 'รีเซ็ต Training ไม่สำเร็จ', 'error');
-                else toast(json.message || 'ส่งคำสั่งรีเซ็ตและซิงค์ Training เรียบร้อยแล้ว');
+                setSyncingMsg('กำลังส่งคำสั่งรีเซ็ตและซิงค์ฝั่ง Training...');
+                try {
+                  const { data: { session } } = await supabase.auth.getSession();
+                  const res = await fetch('/api/staff-centers/sync-training', {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+                  });
+                  const json = await res.json();
+                  if (!res.ok) toast(json.error || 'รีเซ็ต Training ไม่สำเร็จ', 'error');
+                  else toast(json.message || 'ส่งคำสั่งรีเซ็ตและซิงค์ Training เรียบร้อยแล้ว');
+                } finally {
+                  setSyncingMsg(null);
+                }
               }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100 disabled:opacity-60"
             >
-              <RefreshCw className="h-4 w-4 text-amber-700" aria-hidden="true" />
+              <RefreshCw className={`h-4 w-4 text-amber-700 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>รีเซ็ต & ซิงค์ Training</span>
             </button>
             </>
@@ -139,8 +152,8 @@ export default function StaffCentersPage() {
         </select>
       </div>
 
-      {loading ? (
-        <RlpdLoadingIndicator message="กำลังโหลดทะเบียนศูนย์ไกล่เกลี่ย..." />
+      {(loading || syncingMsg) ? (
+        <RlpdLoadingIndicator message={syncingMsg || 'กำลังโหลดทะเบียนศูนย์ไกล่เกลี่ย...'} />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {rows.map((c) => {
