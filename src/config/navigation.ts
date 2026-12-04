@@ -92,6 +92,12 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: CalendarRange,
         description: 'แผนปฏิบัติการและตารางเวลาดำเนินงาน',
       },
+      {
+        label: 'ทำเนียบคณะทำงานฯ',
+        href: '/dashboard/committee',
+        icon: Users,
+        description: 'รายชื่อคณะทำงานบริหารประจำศูนย์และอัปเดตเลขบัตรประชาชน',
+      },
     ],
   },
   {
