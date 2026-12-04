@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     }
 
     const ghRes = await fetch(
-      `https://api.github.com/repos/${ghRepo}/actions/workflows/sync-training-schema.yml/dispatches`,
+      `https://api.github.com/repos/${ghRepo}/actions/workflows/sync-training-data.yml/dispatches`,
       {
         method: 'POST',
         headers: {

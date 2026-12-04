@@ -1,0 +1,21 @@
+name: Reset and Sync UMD Training Data
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sync-training:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci --ignore-scripts
+      - name: Run seed-or-reset-training.mjs
+        env:
+          PROD_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          PROD_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TRAINING_SUPABASE_URL: ${{ secrets.TRAINING_SUPABASE_URL }}
+          TRAINING_SERVICE_ROLE_KEY: ${{ secrets.TRAINING_SERVICE_ROLE_KEY }}
+        run: node scripts/seed-or-reset-training.mjs
