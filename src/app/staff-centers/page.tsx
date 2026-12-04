@@ -107,24 +107,27 @@ export default function StaffCentersPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           {profile.role === 'admin' && (
             <>
-            <button
-              type="button"
-              disabled={Boolean(syncingMsg)}
-              onClick={() => runSyncWithPolling('/api/staff-centers/sync-sheets', 'กำลังซิงค์ข้อมูลจาก Google Sheets (รอประมาณ 1-2 นาที)...')}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-4 w-4 text-blue-600 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
-              <span>ซิงค์ข้อมูลจาก Google Sheets</span>
-            </button>
-            <button
-              type="button"
-              disabled={Boolean(syncingMsg)}
-              onClick={() => runSyncWithPolling('/api/staff-centers/sync-training', 'กำลังรีเซ็ตและซิงค์ข้อมูลฝั่ง Training (รอประมาณ 1-2 นาที)...')}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-4 w-4 text-amber-700 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
-              <span>รีเซ็ต & ซิงค์ Training</span>
-            </button>
+              {process.env.NEXT_PUBLIC_APP_ENV !== 'training' ? (
+                <button
+                  type="button"
+                  disabled={Boolean(syncingMsg)}
+                  onClick={() => runSyncWithPolling('/api/staff-centers/sync-sheets', 'กำลังซิงค์ข้อมูลจาก Google Sheets (รอประมาณ 1-2 นาที)...')}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-4 w-4 text-blue-600 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  <span>ซิงค์ข้อมูลจาก Google Sheets</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={Boolean(syncingMsg)}
+                  onClick={() => runSyncWithPolling('/api/staff-centers/sync-training', 'กำลังรีเซ็ตและซิงค์ข้อมูลฝั่ง Training (รอประมาณ 1-2 นาที)...')}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-4 w-4 text-amber-700 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  <span>รีเซ็ต & ซิงค์ Training</span>
+                </button>
+              )}
             </>
           )}
           <button type="button" onClick={() => setModalOpen(true)} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
