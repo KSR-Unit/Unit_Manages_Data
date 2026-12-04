@@ -69,7 +69,11 @@ async function main() {
   for (let from = 0; ; from += 1000) {
     const { data: centers } = await prodDb.from('mediation_centers').select('*').range(from, from + 999);
     if (!centers?.length) break;
-    await upsertChunks('mediation_centers', centers, 'id');
+    const safeCenters = centers.map((c) => ({
+      ...c,
+      ...(c.zip_code ? { zip_code: String(c.zip_code).slice(0, 10) } : {}),
+    }));
+    await upsertChunks('mediation_centers', safeCenters, 'id');
     if (centers.length < 1000) break;
   }
 
