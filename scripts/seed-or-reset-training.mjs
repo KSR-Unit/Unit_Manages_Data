@@ -96,7 +96,7 @@ async function main() {
   for (let from = 0; ; from += 1000) {
     const { data: assess } = await prodDb.from('mediation_center_assessments').select('*').range(from, from + 999);
     if (!assess?.length) break;
-    await upsertChunks('mediation_center_assessments', assess, 'legacy_assessment_key');
+    await upsertChunks('mediation_center_assessments', assess, 'id');
     if (assess.length < 1000) break;
   }
 
