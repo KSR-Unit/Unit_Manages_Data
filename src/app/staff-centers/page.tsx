@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus, MapPin, Phone, ChevronRight, Building2, UserCheck, FileCheck2, ShieldOff } from 'lucide-react';
+import { Plus, MapPin, Phone, ChevronRight, Building2, UserCheck, FileCheck2, ShieldOff, RefreshCw } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { THAI_PROVINCES } from '@/config/provinces';
 import { useAuth } from '@/context/AuthContext';
 import type { MasterCenter, StaffCentersSummary } from '@/types/staffCenters';
@@ -67,10 +68,50 @@ export default function StaffCentersPage() {
           <h1 className="text-2xl font-bold text-slate-900">ทะเบียนศูนย์ไกล่เกลี่ยข้อพิพาท</h1>
           <p className="text-sm text-slate-600">จัดการขึ้นทะเบียนศูนย์ คำสั่งจัดตั้ง คณะทำงาน และผลตรวจประเมินมาตรฐาน</p>
         </div>
-        <button type="button" onClick={() => setModalOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          <span>ขึ้นทะเบียนศูนย์ใหม่</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {profile.role === 'admin' && (
+            <>
+            <button
+              type="button"
+              onClick={async () => {
+                const { data: { session } } = await supabase.auth.getSession();
+                const res = await fetch('/api/staff-centers/sync-sheets', {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+                });
+                const json = await res.json();
+                if (!res.ok) toast(json.error || 'ซิงค์ไม่สำเร็จ', 'error');
+                else toast(json.message || 'ส่งคำสั่งซิงค์ข้อมูลเรียบร้อยแล้ว');
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50"
+            >
+              <RefreshCw className="h-4 w-4 text-blue-600" aria-hidden="true" />
+              <span>ซิงค์ข้อมูลจาก Google Sheets</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const { data: { session } } = await supabase.auth.getSession();
+                const res = await fetch('/api/staff-centers/sync-training', {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+                });
+                const json = await res.json();
+                if (!res.ok) toast(json.error || 'รีเซ็ต Training ไม่สำเร็จ', 'error');
+                else toast(json.message || 'ส่งคำสั่งรีเซ็ตและซิงค์ Training เรียบร้อยแล้ว');
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100"
+            >
+              <RefreshCw className="h-4 w-4 text-amber-700" aria-hidden="true" />
+              <span>รีเซ็ต & ซิงค์ Training</span>
+            </button>
+            </>
+          )}
+          <button type="button" onClick={() => setModalOpen(true)} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            <span>ขึ้นทะเบียนศูนย์ใหม่</span>
+          </button>
+        </div>
       </div>
 
       {summary && (
