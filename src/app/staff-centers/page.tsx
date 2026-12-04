@@ -52,6 +52,41 @@ export default function StaffCentersPage() {
     loadCenters();
   }, [loadCenters]);
 
+  const runSyncWithPolling = async (endpoint: string, label: string) => {
+    setSyncingMsg(label);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast(json.error || 'ส่งคำสั่งซิงค์ไม่สำเร็จ', 'error');
+        return;
+      }
+
+      // รอให้ GitHub Actions ทำงานเสร็จ (เช็กทุก 5 วินาที สูงสุด 3 นาที)
+      for (let i = 0; i < 36; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const stRes = await fetch('/api/staff-centers/sync-status');
+        const st = await stRes.json();
+        if (st.status === 'completed') {
+          if (st.conclusion === 'success') {
+            toast('ซิงค์ข้อมูลเสร็จสมบูรณ์แล้ว!');
+            loadCenters();
+          } else {
+            toast(`ซิงค์ไม่สำเร็จ (${st.conclusion || 'error'}) กรุณาตรวจสอบใน GitHub Actions`, 'error');
+          }
+          return;
+        }
+      }
+      toast('กำลังประมวลผลเบื้องหลังต่อ สามารถตรวจสอบผลได้ใน GitHub Actions', 'info');
+    } finally {
+      setSyncingMsg(null);
+    }
+  };
+
   if (!profile) return null;
 
   const handleSaveNew = async (payload: Partial<MasterCenter>) => {
@@ -75,21 +110,7 @@ export default function StaffCentersPage() {
             <button
               type="button"
               disabled={Boolean(syncingMsg)}
-              onClick={async () => {
-                setSyncingMsg('กำลังส่งคำสั่งซิงค์ข้อมูลจาก Google Sheets...');
-                try {
-                  const { data: { session } } = await supabase.auth.getSession();
-                  const res = await fetch('/api/staff-centers/sync-sheets', {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${session?.access_token || ''}` },
-                  });
-                  const json = await res.json();
-                  if (!res.ok) toast(json.error || 'ซิงค์ไม่สำเร็จ', 'error');
-                  else toast(json.message || 'ส่งคำสั่งซิงค์ข้อมูลเรียบร้อยแล้ว');
-                } finally {
-                  setSyncingMsg(null);
-                }
-              }}
+              onClick={() => runSyncWithPolling('/api/staff-centers/sync-sheets', 'กำลังซิงค์ข้อมูลจาก Google Sheets (รอประมาณ 1-2 นาที)...')}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-50 disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 text-blue-600 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
@@ -98,21 +119,7 @@ export default function StaffCentersPage() {
             <button
               type="button"
               disabled={Boolean(syncingMsg)}
-              onClick={async () => {
-                setSyncingMsg('กำลังส่งคำสั่งรีเซ็ตและซิงค์ฝั่ง Training...');
-                try {
-                  const { data: { session } } = await supabase.auth.getSession();
-                  const res = await fetch('/api/staff-centers/sync-training', {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${session?.access_token || ''}` },
-                  });
-                  const json = await res.json();
-                  if (!res.ok) toast(json.error || 'รีเซ็ต Training ไม่สำเร็จ', 'error');
-                  else toast(json.message || 'ส่งคำสั่งรีเซ็ตและซิงค์ Training เรียบร้อยแล้ว');
-                } finally {
-                  setSyncingMsg(null);
-                }
-              }}
+              onClick={() => runSyncWithPolling('/api/staff-centers/sync-training', 'กำลังรีเซ็ตและซิงค์ข้อมูลฝั่ง Training (รอประมาณ 1-2 นาที)...')}
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-sm hover:bg-amber-100 disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 text-amber-700 ${syncingMsg ? 'animate-spin' : ''}`} aria-hidden="true" />
