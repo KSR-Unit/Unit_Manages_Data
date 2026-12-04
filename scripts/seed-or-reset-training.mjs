@@ -65,16 +65,35 @@ async function main() {
   if (laws?.length) await upsertChunks('dispute_other_law_options', laws, 'display_label');
   if (award?.length) await upsertChunks('mediation_award_settings', award, 'id');
 
-  // นำเข้าตัวอย่างคณะทำงาน 300 รายชื่อโดยตัดเลขบัตรประชาชนและเบอร์โทรส่วนตัวออกทั้งหมด (PDPA Safe)
-  const { data: sampleComms } = await prodDb.from('mediation_center_committees').select('*').limit(300);
-  if (sampleComms?.length) {
-    const scrubbed = sampleComms.map((c) => ({
+  // 1. คัดลอก mediation_centers ทั้งหมดก่อน (เพื่อรองรับ Foreign Key ของคณะทำงานและผลประเมิน)
+  for (let from = 0; ; from += 1000) {
+    const { data: centers } = await prodDb.from('mediation_centers').select('*').range(from, from + 999);
+    if (!centers?.length) break;
+    await upsertChunks('mediation_centers', centers, 'id');
+    if (centers.length < 1000) break;
+  }
+
+  // 2. นำเข้าคณะทำงานทั้งหมดโดยตัดเลขบัตรประชาชนและเบอร์โทรส่วนตัวออก (PDPA Safe)
+  for (let from = 0; ; from += 1000) {
+    const { data: comms } = await prodDb.from('mediation_center_committees').select('*').range(from, from + 999);
+    if (!comms?.length) break;
+    const scrubbed = comms.map((c) => ({
       ...c,
       citizen_id: null,
       phone: '080-000-0000',
       email: null,
+      auth_user_id: null,
     }));
     await upsertChunks('mediation_center_committees', scrubbed, 'legacy_committee_key');
+    if (comms.length < 1000) break;
+  }
+
+  // 3. คัดลอกผลประเมินศูนย์ (mediation_center_assessments) ทั้งหมด
+  for (let from = 0; ; from += 1000) {
+    const { data: assess } = await prodDb.from('mediation_center_assessments').select('*').range(from, from + 999);
+    if (!assess?.length) break;
+    await upsertChunks('mediation_center_assessments', assess, 'legacy_assessment_key');
+    if (assess.length < 1000) break;
   }
 
   console.log('เตรียมข้อมูลตั้งต้นห้องฝึกอบรมเสร็จสมบูรณ์!');
