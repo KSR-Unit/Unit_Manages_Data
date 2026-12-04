@@ -8,6 +8,7 @@ import { CenterOwnerSelect } from '@/components/ui/CenterOwnerSelect';
 import { SmartAiFillBox } from '@/components/ui/SmartAiFillBox';
 import { DynamicFormField } from '@/components/modules/DynamicFormField';
 import { useFeedback } from '@/components/ui/ToastProvider';
+import { isFutureDateBangkok } from '@/utils/formatters';
 
 interface ReportRecordModalProps {
   open: boolean;
@@ -89,6 +90,12 @@ export function ReportRecordModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    for (const f of config.fields) {
+      if (f.type === 'date' && isFutureDateBangkok(form[f.name])) {
+        toast(`ไม่สามารถระบุ "${f.label}" เกินวันปัจจุบันได้`, 'error');
+        return;
+      }
+    }
     setSaving(true);
     try {
       await onSave(form, Boolean(editingRow));

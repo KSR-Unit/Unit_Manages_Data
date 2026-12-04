@@ -130,7 +130,7 @@ export function AssessmentAdminPanel({
             <input type="text" required placeholder="รหัสศูนย์ เช่น U-0001158" value={gradeForm.unit_code} onChange={(e) => setGradeForm((g) => ({ ...g, unit_code: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
             <input type="text" required placeholder="ปี พ.ศ." value={gradeForm.year} onChange={(e) => setGradeForm((g) => ({ ...g, year: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
             <input type="text" required placeholder="เกรด เช่น ระดับดีเด่น A" value={gradeForm.grade} onChange={(e) => setGradeForm((g) => ({ ...g, grade: e.target.value }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
-            <input type="number" step="0.01" required placeholder="คะแนน" value={gradeForm.score} onChange={(e) => setGradeForm((g) => ({ ...g, score: Number(e.target.value) }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            <input type="number" onFocus={(e) => e.target.select()} step="0.01" required placeholder="คะแนน" value={gradeForm.score} onChange={(e) => setGradeForm((g) => ({ ...g, score: Number(e.target.value) }))} className="rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
             <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">บันทึกเกรด</button>
           </form>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

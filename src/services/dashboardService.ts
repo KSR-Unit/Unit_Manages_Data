@@ -2,6 +2,15 @@ import { supabase } from '@/lib/supabase';
 import type { DashboardSummary, RecentActivityItem, UserProfile } from '@/types/domain';
 import { formatThaiDate } from '@/utils/formatters';
 
+const SUMMARY_CACHE_TTL_MS = 60_000;
+const summaryCache = new Map<string, { data: DashboardSummary; expiresAt: number }>();
+const inFlightSummary = new Map<string, Promise<DashboardSummary>>();
+
+/** ล้างแคชหน้าหลักภาพรวมเมื่อมีการบันทึก แก้ไข หรือลบข้อมูล */
+export function invalidateDashboardCache() {
+  summaryCache.clear();
+}
+
 function buildDateRange(filterMonth: string, filterYearBE: string) {
   if (!filterYearBE && !filterMonth) return null;
   const now = new Date();
@@ -16,6 +25,31 @@ function buildDateRange(filterMonth: string, filterYearBE: string) {
 }
 
 export async function fetchDashboardSummary(
+  profile: UserProfile,
+  filterMonth: string,
+  filterYearBE: string
+): Promise<DashboardSummary> {
+  const cacheKey = `${profile.id}:${filterMonth}:${filterYearBE}`;
+  const cached = summaryCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+  const existing = inFlightSummary.get(cacheKey);
+  if (existing) return existing;
+
+  const task = loadDashboardSummaryFromDb(profile, filterMonth, filterYearBE)
+    .then((data) => {
+      summaryCache.set(cacheKey, { data, expiresAt: Date.now() + SUMMARY_CACHE_TTL_MS });
+      return data;
+    })
+    .finally(() => {
+      inFlightSummary.delete(cacheKey);
+    });
+  inFlightSummary.set(cacheKey, task);
+  return task;
+}
+
+async function loadDashboardSummaryFromDb(
   profile: UserProfile,
   filterMonth: string,
   filterYearBE: string
@@ -163,4 +197,5 @@ export async function submitZeroReport(
   ]);
 
   if (error) throw new Error(error.message);
+  invalidateDashboardCache();
 }

@@ -141,15 +141,15 @@ export function BudgetFormModal({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1">
               <label htmlFor="bg-amt" className="block text-sm font-semibold text-slate-800">วงเงินอนุมัติ (บาท) <span className="text-red-600">*</span></label>
-              <input id="bg-amt" type="number" inputMode="decimal" required value={form.budget_amount ?? 0} onChange={(e) => setForm((p) => ({ ...p, budget_amount: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+              <input id="bg-amt" type="number" onFocus={(e) => e.target.select()} inputMode="decimal" required value={form.budget_amount ?? 0} onChange={(e) => setForm((p) => ({ ...p, budget_amount: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
             </div>
             <div className="space-y-1">
               <label htmlFor="bg-spent" className="block text-sm font-semibold text-slate-800">เบิกจ่ายจริง (บาท)</label>
-              <input id="bg-spent" type="number" inputMode="decimal" value={form.actual_spent ?? 0} onChange={(e) => setForm((p) => ({ ...p, actual_spent: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+              <input id="bg-spent" type="number" onFocus={(e) => e.target.select()} inputMode="decimal" value={form.actual_spent ?? 0} onChange={(e) => setForm((p) => ({ ...p, actual_spent: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
             </div>
             <div className="space-y-1">
               <label htmlFor="bg-ref" className="block text-sm font-semibold text-slate-800">วงเงินคืนคลัง (บาท)</label>
-              <input id="bg-ref" type="number" inputMode="decimal" value={form.refund_amount ?? 0} onChange={(e) => setForm((p) => ({ ...p, refund_amount: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+              <input id="bg-ref" type="number" onFocus={(e) => e.target.select()} inputMode="decimal" value={form.refund_amount ?? 0} onChange={(e) => setForm((p) => ({ ...p, refund_amount: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
             </div>
           </div>
         ) : (
@@ -177,7 +177,7 @@ export function BudgetFormModal({
           </div>
           <div className="space-y-1">
             <label htmlFor="bg-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ผู้รายงาน <span className="text-red-600">*</span></label>
-            <input id="bg-phone" type="tel" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setForm((p) => ({ ...p, reporter_phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+            <input id="bg-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setForm((p) => ({ ...p, reporter_phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
           </div>
         </div>
 

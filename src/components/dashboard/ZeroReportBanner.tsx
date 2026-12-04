@@ -126,7 +126,7 @@ export function ZeroReportBanner({ profile, summary, onSubmitted }: ZeroReportBa
           </div>
           <div className="space-y-1">
             <label htmlFor="zr-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ติดต่อ <span className="text-red-600">*</span></label>
-            <input id="zr-phone" type="tel" inputMode="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+            <input id="zr-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
           </div>
           <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
             <input type="checkbox" required checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-1 h-4.5 w-4.5 accent-red-600" />

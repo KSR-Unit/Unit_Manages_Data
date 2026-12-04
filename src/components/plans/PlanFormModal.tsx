@@ -122,7 +122,7 @@ export function PlanFormModal({
           </div>
           <div className="space-y-1">
             <label htmlFor="pl-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ผู้รายงาน <span className="text-red-600">*</span></label>
-            <input id="pl-phone" type="tel" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setForm((p) => ({ ...p, reporter_phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+            <input id="pl-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setForm((p) => ({ ...p, reporter_phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
           </div>
         </div>
 

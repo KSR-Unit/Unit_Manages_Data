@@ -61,11 +61,20 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     <FeedbackContext.Provider value={{ toast, confirm }}>
       {children}
 
-      {/* แถบแจ้งเตือนสถานะแบบเข้าถึงได้ (aria-live) ไม่บดบังปุ่มบนมือถือ */}
+      {/* แถบแจ้งเตือนสถานะแบบเข้าถึงได้ (aria-live) ใช้ popover="manual" เพื่อให้อยู่บน Top Layer เหนือ <dialog> */}
       <div
+        ref={(el) => {
+          if (!el || typeof el.showPopover !== 'function') return;
+          if (toasts.length > 0) {
+            try { if (!el.matches(':popover-open')) el.showPopover(); } catch {}
+          } else {
+            try { if (el.matches(':popover-open')) el.hidePopover(); } catch {}
+          }
+        }}
+        popover="manual"
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md flex-col gap-2"
+        className="pointer-events-none fixed inset-x-4 top-4 z-[100] m-0 mx-auto flex max-w-md flex-col gap-2 border-0 bg-transparent p-0"
       >
         {toasts.map((t) => (
           <div

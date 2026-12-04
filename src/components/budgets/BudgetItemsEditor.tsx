@@ -62,7 +62,7 @@ export function BudgetItemsEditor({ items, onChange }: BudgetItemsEditorProps) {
             className="rounded-lg border border-slate-300 px-2.5 py-2 text-sm sm:col-span-3"
           />
           <input
-            type="number"
+            type="number" onFocus={(e) => e.target.select()}
             inputMode="decimal"
             placeholder="ตั้งไว้"
             value={it.estimated_amount || ''}
@@ -70,7 +70,7 @@ export function BudgetItemsEditor({ items, onChange }: BudgetItemsEditorProps) {
             className="rounded-lg border border-slate-300 px-2.5 py-2 text-sm sm:col-span-2"
           />
           <input
-            type="number"
+            type="number" onFocus={(e) => e.target.select()}
             inputMode="decimal"
             placeholder="จ่ายจริง"
             value={it.actual_amount || ''}

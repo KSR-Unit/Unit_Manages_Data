@@ -78,7 +78,7 @@ export function ProfileSettingsModal({
           </label>
           <input
             id="prof-phone"
-            type="tel"
+            type="tel" maxLength={10} pattern="0[0-9]{9}"
             inputMode="tel"
             autoComplete="tel"
             value={phone}

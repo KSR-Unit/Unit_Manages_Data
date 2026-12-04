@@ -113,10 +113,21 @@ export default function JusticeFundPage() {
           <h1 className="text-2xl font-bold text-slate-900">คำขอเงินกองทุนยุติธรรม</h1>
           <p className="text-sm text-slate-600">ยื่นขอรับการสนับสนุนจัดโครงการเผยแพร่ความรู้ทางกฎหมาย พร้อมสร้างเอกสารราชการครบชุด</p>
         </div>
-        <button type="button" onClick={() => { setEditingRow(null); setModalOpen(true); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          <span>ยื่นคำขอใหม่ (กทย.4)</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href="https://drive.google.com/drive/folders/136VcqODodLvWesd42mG6bYPZCShC_Pde?usp=drive_link"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50"
+          >
+            <ExternalLink className="h-4 w-4 text-blue-600" aria-hidden="true" />
+            <span>ดาวน์โหลดแบบฟอร์มกองทุนฯ</span>
+          </a>
+          <button type="button" onClick={() => { setEditingRow(null); setModalOpen(true); }} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700">
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            <span>ยื่นคำขอใหม่ (กทย.4)</span>
+          </button>
+        </div>
       </div>
 
       <SearchToolbar value={searchTerm} onChange={setSearchTerm} placeholder="ค้นหาชื่อโครงการ ศูนย์ไกล่เกลี่ย หรือสถานะ..." totalCount={filtered.length} unitLabel="คำขอ" />

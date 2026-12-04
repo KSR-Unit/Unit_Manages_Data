@@ -84,7 +84,7 @@ export function CommitteeFormModal({ open, onClose, center, editing, onSave }: C
           </div>
           <div className="space-y-1">
             <label htmlFor="cm-ph" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์</label>
-            <input id="cm-ph" type="tel" inputMode="tel" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+            <input id="cm-ph" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
           </div>
         </div>
 

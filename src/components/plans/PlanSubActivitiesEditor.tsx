@@ -83,7 +83,7 @@ export function PlanSubActivitiesEditor({
               className="rounded-xl border border-slate-300 px-2.5 py-2 text-sm text-slate-900"
             />
             <input
-              type="number"
+              type="number" onFocus={(e) => e.target.select()}
               inputMode="numeric"
               placeholder="งบ (บาท)"
               value={act.budget || ''}

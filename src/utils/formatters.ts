@@ -82,11 +82,12 @@ export function formatCenterFullName(profile: {
   province?: string | null;
   unit_code?: string | null;
 }): string {
+  const isBkk = Boolean(profile.province && profile.province.includes('กรุงเทพ'));
   const parts = [
     profile.name || profile.unit_code || '',
-    profile.subdistrict ? `ต.${profile.subdistrict}` : '',
-    profile.district ? `อ.${profile.district}` : '',
-    profile.province ? `จ.${profile.province}` : '',
+    profile.subdistrict ? `${isBkk ? 'แขวง' : 'ต.'}${profile.subdistrict}` : '',
+    profile.district ? `${isBkk ? 'เขต' : 'อ.'}${profile.district}` : '',
+    profile.province ? `${isBkk ? '' : 'จ.'}${profile.province}` : '',
   ].filter(Boolean);
   return parts.join(' ');
 }
@@ -125,4 +126,19 @@ export function thaiBahtText(num: number): string {
     res += 'สตางค์';
   }
   return res;
+}
+
+/**
+ * คืนค่าวันที่ปัจจุบันตามเวลาไทย (YYYY-MM-DD)
+ */
+export function getTodayBangkokISO(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+}
+
+/**
+ * ตรวจสอบว่าวันที่ (YYYY-MM-DD) เกินวันปัจจุบันตามเวลาไทยหรือไม่
+ */
+export function isFutureDateBangkok(dateStr?: string | null): boolean {
+  if (!dateStr) return false;
+  return dateStr.slice(0, 10) > getTodayBangkokISO();
 }

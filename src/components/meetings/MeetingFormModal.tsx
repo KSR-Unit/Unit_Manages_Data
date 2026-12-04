@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Save, Loader2 } from 'lucide-react';
 import type { UserProfile } from '@/types/domain';
+import { getTodayBangkokISO } from '@/utils/formatters';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { CenterOwnerSelect } from '@/components/ui/CenterOwnerSelect';
 import { SmartAiFillBox } from '@/components/ui/SmartAiFillBox';
@@ -106,7 +107,7 @@ export function MeetingFormModal({
           </div>
           <div className="space-y-1">
             <label htmlFor="m-date" className="block text-sm font-semibold text-slate-800">วันที่ประชุม <span className="text-red-600">*</span></label>
-            <input id="m-date" type="date" required value={form.meeting_date || ''} onChange={(e) => setField('meeting_date', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+            <input id="m-date" type="date" required max={getTodayBangkokISO()} value={form.meeting_date || ''} onChange={(e) => setField('meeting_date', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
           </div>
           <div className="space-y-1">
             <label htmlFor="m-loc" className="block text-sm font-semibold text-slate-800">สถานที่จัดประชุม <span className="text-red-600">*</span></label>
@@ -136,7 +137,7 @@ export function MeetingFormModal({
           </div>
           <div className="space-y-1">
             <label htmlFor="m-phone" className="block text-sm font-semibold text-slate-800">เบอร์โทรศัพท์ผู้รายงาน <span className="text-red-600">*</span></label>
-            <input id="m-phone" type="tel" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setField('reporter_phone', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
+            <input id="m-phone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" required value={form.reporter_phone || ''} onChange={(e) => setField('reporter_phone', e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base" />
           </div>
         </div>
 

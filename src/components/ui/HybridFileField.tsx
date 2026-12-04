@@ -164,18 +164,29 @@ export function HybridFileField({
 
       {!disabled && mode === 'cloud' && (
         <div className="space-y-2">
-          <div className="relative flex items-center">
-            <Link2 className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />
-            <input
-              type="url"
-              value={value}
-              onChange={(e) => onChange(e.target.value)}
-              placeholder="วางลิงก์ Google Drive หรือ OneDrive ที่นี่..."
-              spellCheck={false}
-              autoCapitalize="none"
-              autoCorrect="off"
-              className="w-full rounded-xl border border-slate-300 bg-white py-3 pr-3.5 pl-10 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
-            />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex flex-1 items-center">
+              <Link2 className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />
+              <input
+                type="url"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="วางลิงก์ Google Drive หรือ OneDrive ที่นี่..."
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-3.5 pl-10 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
+              />
+            </div>
+            <a
+              href="https://drive.google.com/drive/my-drive"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-100"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <span>เปิด Google Drive</span>
+            </a>
           </div>
           <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />

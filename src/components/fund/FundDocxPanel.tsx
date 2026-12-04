@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FileDown, Loader2 } from 'lucide-react';
+import { FileDown, Loader2, Eye, Printer } from 'lucide-react';
 import { FUND_DOCX_TEMPLATES } from '@/config/fundDefaults';
 import type { FundExpenseRow, FundReferenceRow, FundScheduleRow } from '@/types/domain';
 import { generateDocx } from '@/utils/docxGenerator';
+import { buildFundPrintDocument } from '@/utils/fundPrintHtml';
 import { formatThaiDate, thaiBahtText } from '@/utils/formatters';
 import { useFeedback } from '@/components/ui/ToastProvider';
+import { ModalDialog } from '@/components/ui/ModalDialog';
 
 interface FundDocxPanelProps {
   form: Record<string, any>;
@@ -24,6 +26,7 @@ export function FundDocxPanel({
   totalCost,
 }: FundDocxPanelProps) {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [previewTpl, setPreviewTpl] = useState<(typeof FUND_DOCX_TEMPLATES)[number] | null>(null);
   const { toast } = useFeedback();
 
   const handleDownload = async (id: string, filename: string) => {
@@ -81,6 +84,27 @@ export function FundDocxPanel({
     }
   };
 
+  const handlePrintPreview = (tpl: (typeof FUND_DOCX_TEMPLATES)[number]) => {
+    const win = window.open('', '_blank', 'width=850,height=1000');
+    if (!win) {
+      toast('กรุณาอนุญาตป๊อปอัป (Pop-up) เพื่อเปิดหน้าพิมพ์เอกสาร', 'error');
+      return;
+    }
+    win.document.write(
+      buildFundPrintDocument({
+        tplId: tpl.id,
+        title: tpl.label,
+        desc: tpl.desc,
+        form,
+        schedule,
+        expenses,
+        references,
+        totalCost,
+      })
+    );
+    win.document.close();
+  };
+
   return (
     <div className="space-y-2.5">
       <p className="text-sm font-bold text-slate-900">
@@ -95,21 +119,84 @@ export function FundDocxPanel({
             key={tpl.id}
             type="button"
             disabled={downloadingId === tpl.id}
-            onClick={() => handleDownload(tpl.id, tpl.filename)}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-blue-400 hover:bg-blue-50/40"
+            onClick={() => setPreviewTpl(tpl)}
+            className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-blue-400 hover:bg-blue-50/40"
           >
             <div className="min-w-0">
               <p className="text-sm font-bold text-slate-900">{tpl.label}</p>
               <p className="truncate text-xs text-slate-500">{tpl.desc}</p>
             </div>
-            {downloadingId === tpl.id ? (
-              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-blue-600" aria-hidden="true" />
-            ) : (
-              <FileDown className="h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
-            )}
+            <Eye className="h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
           </button>
         ))}
       </div>
+
+      <ModalDialog
+        open={Boolean(previewTpl)}
+        onClose={() => setPreviewTpl(null)}
+        title={previewTpl?.label || 'ตัวอย่างเอกสาร'}
+        subtitle={previewTpl?.desc}
+        maxWidthClass="max-w-lg"
+      >
+        {previewTpl && (
+          <div className="space-y-4">
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
+              <p><strong>หน่วยงานผู้เสนอ:</strong> {form.proposer_name || form.center_name || '-'}</p>
+              <p><strong>ชื่อโครงการ:</strong> {form.project_name || '-'}</p>
+              <p><strong>วันที่จัด:</strong> {formatThaiDate(form.event_date, true) || '-'}</p>
+              <p><strong>สถานที่:</strong> {form.location || '-'}</p>
+              <p><strong>งบประมาณรวม:</strong> {totalCost.toLocaleString('th-TH')} บาท ({thaiBahtText(totalCost)})</p>
+              {previewTpl.id === 'expenses' && expenses.length > 0 && (
+                <div className="mt-2 border-t border-slate-200 pt-2">
+                  <p className="font-bold text-slate-900">รายการค่าใช้จ่าย ({expenses.length} รายการ):</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
+                    {expenses.map((ex, i) => (
+                      <li key={i}>{ex.item} — {(Number(ex.total) || 0).toLocaleString('th-TH')} บาท</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {form.signature_data && (
+                <div className="mt-2 border-t border-slate-200 pt-2">
+                  <p className="text-xs font-bold text-slate-600">ลายมือชื่อผู้ยื่นคำขอ:</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={form.signature_data} alt="ลายมือชื่อ" className="mt-1 h-14 object-contain" />
+                </div>
+              )}
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewTpl(null)}
+                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+              >
+                ปิด
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePrintPreview(previewTpl)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>พิมพ์เอกสาร</span>
+              </button>
+              <button
+                type="button"
+                disabled={downloadingId === previewTpl.id}
+                onClick={() => handleDownload(previewTpl.id, previewTpl.filename)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                {downloadingId === previewTpl.id ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileDown className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>ดาวน์โหลด .docx</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   );
 }

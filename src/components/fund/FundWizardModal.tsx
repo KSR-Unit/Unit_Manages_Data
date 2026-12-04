@@ -13,7 +13,10 @@ import { ModalDialog } from '@/components/ui/ModalDialog';
 import { SmartAiFillBox } from '@/components/ui/SmartAiFillBox';
 import { HybridFileField } from '@/components/ui/HybridFileField';
 import { FundDocxPanel } from '@/components/fund/FundDocxPanel';
+import { FundLifecyclePanel } from '@/components/fund/FundLifecyclePanel';
 import { FundReviewBanner, FundExpensesStep } from '@/components/fund/FundSubSections';
+import { SignaturePadField } from '@/components/ui/SignaturePadField';
+import { useFeedback } from '@/components/ui/ToastProvider';
 import { formatCenterFullName } from '@/utils/formatters';
 
 interface FundWizardModalProps {
@@ -37,6 +40,7 @@ export function FundWizardModal({
   const [expenses, setExpenses] = useState<FundExpenseRow[]>(DEFAULT_FUND_EXPENSES);
   const [references, setReferences] = useState<FundReferenceRow[]>(DEFAULT_FUND_REFERENCES);
   const [saving, setSaving] = useState(false);
+  const { toast } = useFeedback();
 
   const isStaff = profile.role === 'admin' || profile.role === 'subadmin';
   const isLockedForUser =
@@ -66,6 +70,12 @@ export function FundWizardModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const hasEmptyExpense = expenses.some((ex) => !ex.item || !ex.item.trim() || ex.item === 'ระบุรายการ: ');
+    if (hasEmptyExpense) {
+      setStep('budget');
+      toast('กรุณาเลือกหมวดค่าใช้จ่ายให้ครบทุกรายการ หรือลบแถวที่ไม่ได้ใช้ออก', 'error');
+      return;
+    }
     setSaving(true);
     try {
       await onSave(
@@ -128,7 +138,7 @@ export function FundWizardModal({
               </div>
               <div className="space-y-1">
                 <label htmlFor="f-tcnt" className="block text-sm font-semibold text-slate-800">จำนวน (คน) <span className="text-red-600">*</span></label>
-                <input id="f-tcnt" type="number" inputMode="numeric" required disabled={isLockedForUser} value={form.target_count ?? 100} onChange={(e) => setForm((p) => ({ ...p, target_count: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base disabled:bg-slate-100" />
+                <input id="f-tcnt" type="number" onFocus={(e) => e.target.select()} inputMode="numeric" required disabled={isLockedForUser} value={form.target_count ?? 100} onChange={(e) => setForm((p) => ({ ...p, target_count: Number(e.target.value) || 0 }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base disabled:bg-slate-100" />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -148,7 +158,7 @@ export function FundWizardModal({
               </div>
               <div className="space-y-1">
                 <label htmlFor="f-cphone" className="block text-sm font-semibold text-slate-800">เบอร์โทรผู้ประสานงาน</label>
-                <input id="f-cphone" type="tel" inputMode="tel" disabled={isLockedForUser} value={form.coordinator_phone || ''} onChange={(e) => setForm((p) => ({ ...p, coordinator_phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base disabled:bg-slate-100" />
+                <input id="f-cphone" type="tel" maxLength={10} pattern="0[0-9]{9}" placeholder="เช่น 0812345678" inputMode="tel" disabled={isLockedForUser} value={form.coordinator_phone || ''} onChange={(e) => setForm((p) => ({ ...p, coordinator_phone: e.target.value }))} className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base disabled:bg-slate-100" />
               </div>
             </div>
           </div>
@@ -165,7 +175,13 @@ export function FundWizardModal({
 
         {step === 'docs' && (
           <div className="space-y-5">
+            <SignaturePadField
+              value={form.signature_data || ''}
+              onChange={(val) => setForm((p) => ({ ...p, signature_data: val }))}
+              disabled={isLockedForUser}
+            />
             <FundDocxPanel form={form} schedule={schedule} expenses={expenses} references={references} totalCost={effectiveBudget} />
+            <FundLifecyclePanel status={form.status || 'รอดำเนินการ'} isStaff={isStaff} />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <HybridFileField label="แนบไฟล์โครงการที่ลงนามแล้ว" value={form.project_file || ''} onChange={(url) => setForm((p) => ({ ...p, project_file: url }))} folderPrefix="fund_project" userId={form.user_id || profile.id} disabled={isLockedForUser} />
               <HybridFileField label="แนบไฟล์ประวัติวิทยากร" value={form.speaker_file || ''} onChange={(url) => setForm((p) => ({ ...p, speaker_file: url }))} folderPrefix="fund_speaker" userId={form.user_id || profile.id} disabled={isLockedForUser} />

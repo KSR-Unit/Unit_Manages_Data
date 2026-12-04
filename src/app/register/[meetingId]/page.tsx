@@ -149,7 +149,7 @@ export default function MeetingCheckInPage({
                 <input
                   id="att-phone"
                   name="phone"
-                  type="tel"
+                  type="tel" maxLength={10} pattern="0[0-9]{9}"
                   inputMode="tel"
                   autoComplete="tel"
                   value={phone}

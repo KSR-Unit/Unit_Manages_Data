@@ -16,7 +16,6 @@ export const DEFAULT_FUND_SCHEDULE: FundScheduleRow[] = [
 export const DEFAULT_FUND_EXPENSES: FundExpenseRow[] = [
   { item: 'ค่าอาหารว่างและเครื่องดื่ม (100 คน × 2 มื้อ × 35 บาท)', qty: 100, multiplier: 2, price: 35, total: 7000 },
   { item: 'ค่าอาหารกลางวัน (100 คน × 1 มื้อ × 120 บาท)', qty: 100, multiplier: 1, price: 120, total: 12000 },
-  { item: 'ค่าตอบแทนวิทยากรภาคเอกชน (1 คน × 1.5 ชม. × 1,200 บาท)', qty: 1, multiplier: 1.5, price: 1200, total: 1800 },
   { item: 'ค่าตอบแทนวิทยากรภาครัฐ (5 คน × 1 ชม. × 600 บาท)', qty: 5, multiplier: 1, price: 600, total: 3000 },
   { item: 'ค่าวัสดุอุปกรณ์ประกอบการอบรม (100 คน × 70 บาท)', qty: 100, multiplier: 1, price: 70, total: 7000 },
 ];
