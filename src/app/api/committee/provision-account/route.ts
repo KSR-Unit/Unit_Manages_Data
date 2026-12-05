@@ -59,12 +59,26 @@ export async function POST(req: Request) {
       user_metadata: { full_name: fullName, unit_code: unitCode, role: 'user' },
     });
 
-    if (cErr || !created.user) {
-      return NextResponse.json({ error: cErr?.message || 'สร้างบัญชี Auth ไม่สำเร็จ' }, { status: 500 });
+    let userId = created?.user?.id || null;
+    if (cErr) {
+      if (!cErr.message.toLowerCase().includes('already')) {
+        return NextResponse.json({ error: cErr.message || 'สร้างบัญชี Auth ไม่สำเร็จ' }, { status: 500 });
+      }
+      const { data: listRes } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const existing = listRes?.users?.find((u) => u.email?.toLowerCase() === loginEmail.toLowerCase());
+      if (!existing) {
+        return NextResponse.json({ error: cErr.message }, { status: 500 });
+      }
+      userId = existing.id;
+      await admin.auth.admin.updateUserById(userId, { password: initialPassword });
+    }
+
+    if (!userId) {
+      return NextResponse.json({ error: 'สร้างบัญชี Auth ไม่สำเร็จ' }, { status: 500 });
     }
 
     const { error: pErr } = await admin.from('app_user_profiles').upsert({
-      id: created.user.id,
+      id: userId,
       unit_code: unitCode,
       name: fullName,
       role: 'user',
@@ -76,7 +90,7 @@ export async function POST(req: Request) {
 
     const { error: uErr } = await admin
       .from('mediation_center_committees')
-      .update({ auth_user_id: created.user.id })
+      .update({ auth_user_id: userId })
       .eq('id', committeeId);
 
     if (uErr) {
