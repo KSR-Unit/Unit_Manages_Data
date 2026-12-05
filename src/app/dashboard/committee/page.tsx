@@ -109,11 +109,17 @@ export default function CenterCommitteePage() {
           return;
         }
       }
-      const { error } = await supabase
-        .from('mediation_center_committees')
-        .update({ citizen_id: cleanId || null, phone: phone.trim() || null })
-        .eq('id', editing.id);
-      if (error) throw error;
+      const upRes = await fetch('/api/committee/update-member', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          committeeId: editing.id,
+          citizenId: cleanId,
+          phone: phone.trim(),
+        }),
+      });
+      const upJson = await upRes.json();
+      if (!upRes.ok) throw new Error(upJson.error || 'บันทึกข้อมูลไม่สำเร็จ');
       toast('บันทึกข้อมูลคณะทำงานเรียบร้อยแล้ว');
       setEditing(null);
       loadMembers();
