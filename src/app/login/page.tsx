@@ -34,7 +34,18 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      const result = await performUmdSignIn(identifier, password);
+      let loginId = identifier.trim();
+      const digits = loginId.replace(/\D/g, '');
+      if (!loginId.includes('@') && (digits.length === 10 || digits.length === 13)) {
+        const res = await fetch('/api/auth/committee-login-lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: digits }),
+        });
+        const json = await res.json();
+        if (json.email) loginId = json.email;
+      }
+      const result = await performUmdSignIn(loginId, password);
       if (!result.ok) setErrorMsg(result.error);
       else router.replace('/dashboard');
     } catch {
@@ -82,7 +93,7 @@ export default function LoginPage() {
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="next"
-              placeholder="เช่น U-0003 หรืออีเมลที่ใช้เดิม"
+              placeholder="เช่น U-0003, เบอร์มือถือ 10 หลัก, หรือเลขบัตร 13 หลัก"
               value={identifier}
               onChange={(e) => {
                 setIdentifier(e.target.value);
