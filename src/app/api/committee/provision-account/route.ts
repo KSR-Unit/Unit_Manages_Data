@@ -9,7 +9,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'ไม่พบการตั้งค่า Service Role Key' }, { status: 500 });
     }
 
-    const { committeeId, unitCode, centerName } = await req.json();
+    const { committeeId, unitCode, centerName, reset } = await req.json();
     if (!committeeId || !unitCode) {
       return NextResponse.json({ error: 'ข้อมูลไม่ครบถ้วน (committeeId / unitCode)' }, { status: 400 });
     }
@@ -27,15 +27,30 @@ export async function POST(req: Request) {
     if (mErr || !member) {
       return NextResponse.json({ error: 'ไม่พบรายชื่อคณะทำงาน' }, { status: 404 });
     }
-    if (member.auth_user_id) {
-      return NextResponse.json({ ok: true, alreadyExists: true });
-    }
-
     const shortId = String(committeeId).replace(/-/g, '').slice(0, 6);
     const cleanUnit = String(unitCode).toLowerCase().replace(/[^a-z0-9]/g, '');
     const loginEmail = `${cleanUnit}-${shortId}@umd.ksr.local`;
     const initialPassword = `ksr${shortId}`;
     const fullName = `${member.title || ''}${member.first_name || ''} ${member.last_name || ''}`.trim() || centerName || unitCode;
+
+    if (member.auth_user_id) {
+      if (!reset) {
+        return NextResponse.json({ ok: true, alreadyExists: true });
+      }
+      const { data: uData, error: rErr } = await admin.auth.admin.updateUserById(member.auth_user_id, {
+        password: initialPassword,
+      });
+      if (rErr) {
+        return NextResponse.json({ error: rErr.message }, { status: 500 });
+      }
+      return NextResponse.json({
+        ok: true,
+        isReset: true,
+        username: uData.user?.email || loginEmail,
+        initialPassword,
+        fullName,
+      });
+    }
 
     const { data: created, error: cErr } = await admin.auth.admin.createUser({
       email: loginEmail,
@@ -48,12 +63,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: cErr?.message || 'สร้างบัญชี Auth ไม่สำเร็จ' }, { status: 500 });
     }
 
-    await admin.from('app_user_profiles').upsert({
+    const { error: pErr } = await admin.from('app_user_profiles').upsert({
       id: created.user.id,
       unit_code: unitCode,
-      name: centerName || fullName,
+      name: fullName,
       role: 'user',
     });
+
+    if (pErr) {
+      return NextResponse.json({ error: `บันทึกโปรไฟล์ไม่สำเร็จ: ${pErr.message}` }, { status: 500 });
+    }
 
     const { error: uErr } = await admin
       .from('mediation_center_committees')

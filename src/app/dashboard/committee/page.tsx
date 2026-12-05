@@ -92,6 +92,23 @@ export default function CenterCommitteePage() {
     }
     setSaving(true);
     try {
+      if (cleanId) {
+        const chkRes = await fetch('/api/committee/check-citizen-id', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            committeeId: editing.id,
+            citizenId: cleanId,
+            firstName: editing.first_name,
+            lastName: editing.last_name,
+          }),
+        });
+        const chk = await chkRes.json();
+        if (chk.conflict) {
+          toast(chk.message || 'เลขบัตรประชาชนซ้ำกับชื่ออื่นในระบบ', 'error');
+          return;
+        }
+      }
       const { error } = await supabase
         .from('mediation_center_committees')
         .update({ citizen_id: cleanId || null, phone: phone.trim() || null })
@@ -107,7 +124,7 @@ export default function CenterCommitteePage() {
     }
   };
 
-  const handleProvision = async (m: CommitteeMember) => {
+  const handleProvision = async (m: CommitteeMember, reset = false) => {
     if (!profile?.unit_code) return;
     setProvisioningId(m.id);
     try {
@@ -118,6 +135,7 @@ export default function CenterCommitteePage() {
           committeeId: m.id,
           unitCode: profile.unit_code,
           centerName: profile.name,
+          reset,
         }),
       });
       const json = await res.json();
@@ -130,7 +148,7 @@ export default function CenterCommitteePage() {
           username: json.username,
           initialPassword: json.initialPassword,
         });
-        toast('สร้างบัญชีใช้งานเรียบร้อยแล้ว');
+        toast(json.isReset ? 'รีเซ็ตรหัสผ่านเรียบร้อยแล้ว' : 'สร้างบัญชีใช้งานเรียบร้อยแล้ว');
       }
       loadMembers();
     } catch (err: unknown) {
@@ -293,15 +311,25 @@ export default function CenterCommitteePage() {
                     <Pencil className="h-4 w-4" aria-hidden="true" />
                     <span>{hasId ? 'แก้ไขข้อมูล' : 'กรอกเลขบัตรฯ'}</span>
                   </button>
-                  {!m.auth_user_id && (
+                  {!m.auth_user_id && hasId && /^0[0-9]{9}$/.test((m.phone || '').replace(/\D/g, '')) && (
                     <button
                       type="button"
                       disabled={provisioningId === m.id}
-                      onClick={() => handleProvision(m)}
+                      onClick={() => handleProvision(m, false)}
                       className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
                     >
                       <UserPlus className="h-4 w-4" aria-hidden="true" />
                       <span>{provisioningId === m.id ? 'กำลังสร้าง...' : 'สร้างบัญชีใช้งาน'}</span>
+                    </button>
+                  )}
+                  {m.auth_user_id && (
+                    <button
+                      type="button"
+                      disabled={provisioningId === m.id}
+                      onClick={() => handleProvision(m, true)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                    >
+                      <span>{provisioningId === m.id ? 'กำลังรีเซ็ต...' : 'รีเซ็ตรหัสผ่าน'}</span>
                     </button>
                   )}
                   <ModalDialog

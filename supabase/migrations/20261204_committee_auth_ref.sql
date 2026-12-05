@@ -83,19 +83,34 @@ DECLARE
   v_center_id UUID;
   v_rowkey TEXT;
 BEGIN
-  SELECT p.unit_code, p.name INTO v_unit_code, v_name
-  FROM public.app_user_profiles p
-  WHERE p.id = auth.uid()
+  SELECT c.center_id INTO v_center_id
+  FROM public.mediation_center_committees c
+  WHERE c.auth_user_id = auth.uid()
   LIMIT 1;
 
-  SELECT m.id, m.legacy_rowkey INTO v_center_id, v_rowkey
-  FROM public.mediation_centers m
-  WHERE m.center_code = v_unit_code
-     OR (v_name IS NOT NULL AND (
-       m.name = v_name
-       OR (m.center_code IS NOT NULL AND v_name LIKE '%' || m.center_code || '%')
-     ))
-  LIMIT 1;
+  IF v_center_id IS NULL THEN
+    SELECT p.unit_code, p.name INTO v_unit_code, v_name
+    FROM public.app_user_profiles p
+    WHERE p.id = auth.uid()
+    LIMIT 1;
+
+    IF v_unit_code IS NULL THEN
+      SELECT u.raw_user_meta_data->>'unit_code', u.raw_user_meta_data->>'full_name'
+      INTO v_unit_code, v_name
+      FROM auth.users u
+      WHERE u.id = auth.uid()
+      LIMIT 1;
+    END IF;
+
+    SELECT m.id, m.legacy_rowkey INTO v_center_id, v_rowkey
+    FROM public.mediation_centers m
+    WHERE m.center_code = v_unit_code
+       OR (v_name IS NOT NULL AND (
+         m.name = v_name
+         OR (m.center_code IS NOT NULL AND v_name LIKE '%' || m.center_code || '%')
+       ))
+    LIMIT 1;
+  END IF;
 
   IF v_center_id IS NULL THEN
     RETURN;
